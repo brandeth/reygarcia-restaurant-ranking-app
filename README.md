@@ -1,36 +1,230 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tastemap — [Your Name]
 
-## Getting Started
+[ONE-LINE DESCRIPTION — e.g. "A personal, honestly-ranked map of where I eat in [your city]."]
 
-First, run the development server:
+**Challenge:** [Tastemap on Frontend Mentor](https://www.frontendmentor.io/challenges/restaurant-ranking-app)
+
+**Live URL:** [your-deployed-url.com]
+
+![Screenshot of your solution](./screenshot.png)
+
+---
+
+## Overview
+
+<!-- Brief description of your implementation. What did you build? Which path did you take —
+     full-stack (auth + database) or frontend-only (localStorage)? What's the experience like? -->
+
+### Tech Stack
+
+<!-- List your technology choices -->
+
+| Layer | Technology |
+|-------|-----------|
+| Framework | Next.js 16 (App Router), React 19, TypeScript |
+| Map | e.g. Leaflet + OpenStreetMap / CARTO tiles |
+| Database | Supabase (Postgres) |
+| Authentication | Supabase Auth (email + password) |
+| Hosting | |
+| Styling | Tailwind CSS v4 + the "Grove" design tokens (Bespoke Serif, Switzer) |
+| Other | |
+
+---
+
+## Design Decisions
+
+These are the product and design choices I made where the spec left room for interpretation. The three below are the challenge's named design challenges — the reasoning here is the point of the whole project.
+
+### The Ranking Experience
+
+**The problem I was solving:**
+<!-- Turning "which was better, A or B?" into a trustworthy ordered list without asking too many questions. -->
+
+**My approach:**
+<!-- Which algorithm (binary insertion, Elo, buckets-then-rank, something of your own)? How many comparisons per place? How is a rank displayed (#7, a score, a tier)? How does re-ranking work? Did you store raw comparisons, resolved positions, or both? -->
+
+**Why I chose this approach:**
+
+**What I'd do differently:**
+
+### The "Where Should We Eat?" Moment
+
+**The problem I was solving:**
+<!-- Turning a map of pins into an actual decision when someone is hungry and undecided. -->
+
+**My approach:**
+<!-- A filtered shortlist? "Surprise me"? "Near me" with geolocation? Which inputs did you ask for, and which did you deliberately leave out? -->
+
+**Why I chose this approach:**
+
+**What I'd do differently:**
+
+### Map and List, Living Together
+
+**The problem I was solving:**
+<!-- Two views of one dataset — spatial vs ordered — that must feel like one product, on desktop and on mobile. -->
+
+**My approach:**
+<!-- Side-by-side, drawer, toggle, bottom sheet? What leads on load? How does selecting in one view reflect in the other? How do filters/search drive both? -->
+
+**Why I chose this approach:**
+
+**What I'd do differently:**
+
+### Other Design Choices
+
+<!-- Document any other significant design decisions: the pin system, the detail sheet, cuisine avatars, the landing page approach, empty states, etc. -->
+
+---
+
+## Development Journey
+
+### Initial Approach vs. Final
+
+<!-- What was your initial plan? What changed as you built? Were there any pivots? -->
+
+### Decisions Reconsidered
+
+<!-- What seemed right at first but needed rethinking? (The ranking display and the mobile map/list relationship are common ones.) -->
+
+### What Surprised Me
+
+<!-- What was harder than expected? Easier? Map clustering, touch gestures, keeping views in sync, and re-ranking stability are usual suspects. -->
+
+### Session Breakdown
+
+<!-- How did you structure your working sessions? What did you accomplish in each? Add rows for however many sessions you worked across. -->
+
+| Session | Focus | What I Accomplished |
+|---------|-------|-------------------|
+| 1 | | |
+| 2 | | |
+| 3 | | |
+
+---
+
+## AI Collaboration Reflection
+
+<!-- This section documents how you worked with AI throughout the project. -->
+
+### How I Used AI
+
+<!-- What was AI most helpful for? Where did you rely on your own judgment — especially on the ranking algorithm and the map/list relationship? -->
+
+### What Worked Well
+
+<!-- Which prompting strategies or collaboration patterns produced the best results? -->
+
+### What I Learned
+
+<!-- How did your approach to AI collaboration evolve across sessions? What would you do differently next time? -->
+
+### Where I Pushed Back
+
+<!-- Were there moments where AI suggestions weren't right? How did you identify and correct course? -->
+
+---
+
+## Differentiators
+
+### Chosen Differentiator(s)
+
+<!-- Which differentiator(s) did you pick — shareable maps, keyless place-search, taste recap, or multi-city/travel mode? -->
+
+**1. Add Places by Search (Keyless Geocoding)**
+
+**Why I chose this:**
+
+**How it enhances the product:**
+
+**Implementation highlights:**
+
+**What I learned:**
+
+**2. Shareable & Social Maps**
+
+**Why I chose this:**
+
+**How it enhances the product:**
+
+**Implementation highlights:**
+
+**What I learned:**
+
+---
+
+## Self-Assessment
+
+Rate your implementation honestly. This self-awareness is part of the portfolio artifact.
+
+| Category | Rating | Notes |
+|----------|--------|-------|
+| **Works for real users** — Deployed, functional end-to-end | /5 | |
+| **Ranking quality** — Comparisons feel fair and fast; the order is trustworthy; re-ranking works | /5 | |
+| **The map** — Renders quickly, clusters sensibly, distinguishes been/want, keyboard-reachable | /5 | |
+| **Map + list coherence** — The two views feel like one product and stay in sync | /5 | |
+| **Design quality** — Typography, spacing, visual hierarchy, polish | /5 | |
+| **Responsive design** — Fully functional and well-designed across devices (the mobile map/list problem) | /5 | |
+| **Performance** — Fast load, smooth interactions, efficient marker rendering | /5 | |
+| **Accessibility** — Keyboard nav (including the map and the comparison flow), screen reader support, contrast | /5 | |
+| **Edge case handling** — Empty states, ties, a single ranked place, far-flung pins, missing data | /5 | |
+| **Landing page & guest experience** — Compelling front door; guest map is immediately impressive with real content | /5 | |
+
+### Lighthouse Scores
+
+<!-- Run Lighthouse on your deployed site and record the scores -->
+
+| Category | Score |
+|----------|-------|
+| Performance | |
+| Accessibility | |
+| Best Practices | |
+| SEO | |
+
+### Strengths
+
+<!-- What are you most proud of in this project? -->
+
+### Areas for Improvement
+
+<!-- What would you improve with more time? Be specific. -->
+
+---
+
+## Known Limitations
+
+<!-- What doesn't work perfectly? What's missing? What would you add in a v2? -->
+
+---
+
+## Running Locally
 
 ```bash
+# Clone the repo
+git clone [your-repo-url]
+cd restaurant-ranking-app
+
+# Install dependencies
+npm install
+
+# Set up environment variables (skip if you built the frontend-only path)
+cp .env.example .env
+# Fill in your database and auth credentials
+
+# Run the development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Environment Variables
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+<!-- Frontend-only builds may have none. Full-stack builds typically need database and auth keys. -->
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Description |
+|----------|------------|
+| | |
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## Acknowledgments
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Built as a [Frontend Mentor Product Challenge](https://www.frontendmentor.io). Sample London data provided in the challenge starter; map tiles © OpenStreetMap contributors (and © CARTO if you use their basemaps).
