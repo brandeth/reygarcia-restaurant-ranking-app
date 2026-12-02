@@ -22,7 +22,7 @@
 | Layer | Technology |
 |-------|-----------|
 | Framework | Next.js 16 (App Router), React 19, TypeScript |
-| Map | e.g. Leaflet + OpenStreetMap / CARTO tiles |
+| Map | Leaflet + react-leaflet, OpenStreetMap tiles (keyless) |
 | Database | Supabase (Postgres) |
 | Authentication | Supabase Auth (email + password) |
 | Hosting | |
@@ -207,24 +207,28 @@ cd restaurant-ranking-app
 # Install dependencies
 npm install
 
-# Set up environment variables (skip if you built the frontend-only path)
-cp .env.example .env
-# Fill in your database and auth credentials
+# Start local Supabase (requires Docker Desktop running)
+npx supabase start
+
+# Set up environment variables, using the API URL and publishable key printed above
+cp .env.example .env.local
 
 # Run the development server
 npm run dev
 ```
 
-### Environment Variables
+Local auth emails (sign-up confirmation, password reset) are caught by Mailpit at http://127.0.0.1:54324. Supabase Studio is at http://127.0.0.1:54323.
 
-<!-- Frontend-only builds may have none. Full-stack builds typically need database and auth keys. -->
+### Environment Variables
 
 | Variable | Description |
 |----------|------------|
-| | |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project API URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key (public; access is enforced by Row Level Security) |
+| `NEXT_PUBLIC_SITE_URL` | Optional. Absolute site URL for links in auth emails when a request has no `Origin` header |
 
 ---
 
 ## Acknowledgments
 
-Built as a [Frontend Mentor Product Challenge](https://www.frontendmentor.io). Sample London data provided in the challenge starter; map tiles © OpenStreetMap contributors (and © CARTO if you use their basemaps).
+Built as a [Frontend Mentor Product Challenge](https://www.frontendmentor.io). Sample London data provided in the challenge starter; map tiles © OpenStreetMap contributors.
