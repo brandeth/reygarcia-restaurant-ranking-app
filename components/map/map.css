@@ -1,0 +1,144 @@
+/* Map styles that Leaflet renders outside React (pins, popups, controls).
+   Loaded only with the lazily-imported map. */
+
+.tm-map {
+  background: var(--color-bg-secondary);
+  font-family: var(--font-body);
+}
+
+/* ---- Basemap treatment ---------------------------------------
+   Standard OSM tiles are busy and saturated. Soften them toward a warm,
+   quiet basemap so the green pins and chrome read as "your" layer. In
+   dark mode, invert + rotate hue so the map doesn't glare white. */
+
+.tm-map .leaflet-tile-pane {
+  filter: saturate(0.55) sepia(0.12) brightness(1.03) contrast(0.95);
+}
+
+.tm-map--dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) saturate(0.35) brightness(0.8) contrast(0.9);
+}
+
+/* ---- Pins ---------------------------------------------------- */
+
+.tm-pin-box {
+  /* Leaflet sets size/position; keep the box itself invisible. */
+  background: none;
+  border: 0;
+}
+
+.tm-pin-box:focus-visible {
+  outline: none;
+}
+
+.tm-pin {
+  position: absolute;
+  top: 4px;
+  left: 7px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50% 50% 50% 3px;
+  transform: rotate(-45deg);
+  border: 2px solid var(--color-surface);
+  box-shadow: var(--shadow-md);
+  transition: transform 150ms ease;
+}
+
+.tm-pin__glyph {
+  display: grid;
+  place-items: center;
+  transform: rotate(45deg);
+  line-height: 1;
+}
+
+.tm-pin--ranked {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.tm-pin__rank {
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.tm-pin__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.tm-pin--want {
+  background: var(--color-highlight);
+  color: var(--color-text-primary);
+}
+
+/* The current #1: a honey halo so the peak of the ranking stands out. */
+.tm-pin--top {
+  box-shadow:
+    0 0 0 3px var(--color-highlight),
+    var(--shadow-md);
+}
+
+.tm-pin-box:hover .tm-pin,
+.tm-pin-box:focus-visible .tm-pin {
+  transform: rotate(-45deg) scale(1.12);
+}
+
+.tm-pin-box:focus-visible .tm-pin {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-pin {
+    transition: none;
+  }
+}
+
+/* ---- Popups & controls --------------------------------------- */
+
+.tm-map .leaflet-popup-content-wrapper,
+.tm-map .leaflet-popup-tip {
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  box-shadow: var(--shadow-md);
+}
+
+.tm-map .leaflet-popup-content-wrapper {
+  border-radius: var(--radius-lg);
+}
+
+.tm-map .leaflet-popup-content {
+  margin: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.tm-map .leaflet-popup-close-button {
+  color: var(--color-text-tertiary);
+}
+
+.tm-map .leaflet-bar a {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+}
+
+.tm-map .leaflet-bar a:hover {
+  background: var(--color-bg-tertiary);
+}
+
+.tm-map .leaflet-control-attribution {
+  background: color-mix(in oklch, var(--color-surface) 85%, transparent);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+}
+
+.tm-map .leaflet-control-attribution a {
+  color: var(--color-text-secondary);
+}

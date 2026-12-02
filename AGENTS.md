@@ -22,8 +22,8 @@ Tastemap is a [Frontend Mentor](https://www.frontendmentor.io) **Product Challen
 |-------|--------|
 | Framework | Next.js 16 (App Router, `app/`), React 19, TypeScript |
 | Styling | Tailwind CSS v4 (`@import "tailwindcss"` in `app/globals.css`) |
-| Map | Not installed yet. Spec recommends Leaflet (or MapLibre) + CARTO Voyager / `dark_all` raster tiles, keyless |
-| Data / auth | Full-stack path on **Supabase** (Postgres + Auth + Storage), plus a session-scoped guest mode. Not installed yet |
+| Map | Leaflet 1.9 + react-leaflet 5, standard OpenStreetMap raster tiles (keyless). Client-only, lazy-loaded via `components/map/lazy-place-map.tsx` |
+| Data / auth | **Supabase** via `@supabase/ssr` + `@supabase/supabase-js` (Postgres + Auth; Storage later for photos). Local dev runs in Docker via the `supabase` CLI (dev dependency). Guest mode (session-scoped, no DB) comes in step 8 |
 
 ## Design reference (local only)
 
@@ -62,17 +62,19 @@ Most of Tastemap is approachable CRUD. Two things carry the challenge and deserv
 - [x] **Path: full-stack** (decided 2026-12-02). Real database + real auth (sign up, sign in, sign out, password reset, persistent sessions, protected routes), plus a session-scoped guest mode seeded from the sample JSON that never touches the database. Landing page has dual CTAs: "Sign Up" and "Try as Guest". The frontend-only section of `technical-requirements.md` does not apply.
 - [x] **Database + auth: Supabase** (decided 2026-12-02). Postgres for places / comparisons / lists / preferences, Supabase Auth for email + password (including reset emails), Supabase Storage for optional place photos. Use Row Level Security so users only see their own rows. Guest mode stays out of Supabase entirely.
 - [x] **Ranking model: store both** (decided 2026-12-02). A `comparisons` table records every head-to-head (`a_id`, `b_id`, `result` = `a` | `b` | `tie`, date) as the source of truth, and each ranked place keeps a resolved `rank` for fast reads in the list, pins and detail view. Write a comparison and its rank changes together in one transaction (e.g. a Postgres function called via RPC) so they never drift. Ranks can be recomputed from comparisons if the algorithm changes. Guest mode uses the same shape in session storage, seeded from `sample-places.json`.
-- [x] **Brand: Grove as-is** (decided 2026-12-02). Use the starter tokens verbatim (light + dark), Bespoke Serif + Switzer self-hosted from Fontshare, Lucide icons, and the brand kit's pin system. Effort goes into craft rather than a new system: the comparison card, map + rail linkage, and the rank numerals.
+- [x] **Brand: Grove as-is** (decided 2026-12-02). Use the starter tokens verbatim (light + dark), Bespoke Serif + Switzer from Fontshare, Lucide icons, and the brand kit's pin system. Effort goes into craft rather than a new system: the comparison card, map + rail linkage, and the rank numerals.
 - [x] **Differentiators** (decided 2026-12-02), from `spec/differentiators.md`:
   1. **Add places by search (#2).** Keyless geocoding via OpenStreetMap Nominatim to fill address + coordinates from a name. Respect the usage policy: max ~1 request/second, a descriptive User-Agent (call it from a server route, not the browser), debounce input, cache results. Handle no results and ambiguous matches; always keep manual entry (type an address / click the map) as a fallback. Results are announced and keyboard-selectable.
   2. **Shareable maps (#1).** A public, read-only view of a user's map + ranking (everything, one list, or top N) via an unguessable link the owner can revoke. No edit controls and no private notes in the public view. Enforce visibility with Supabase RLS, not just the UI. Logged-out visitors get a gentle sign-up prompt.
 
 Record each answer here (and the reasoning in `README.md`) once decided.
 
-## Build order (from the spec)
+## Build order & progress (from the spec)
 
-1. Foundation: tokens + fonts, data types from `sample-places.json`, a keyless map rendering pins (lazy-loaded, client-only)
-2. Auth + database
+Mark a step `[x]` when it lands and note leftovers inline. This list is the source for "Next up" suggestions (see "After every change").
+
+1. [x] Foundation: tokens + fonts, data types from `sample-places.json`, a keyless map rendering pins (lazy-loaded, client-only). *Done 2026-12-02. Leftovers: pin clustering (Soho), map legend, zoom control bottom-left, tile-failure fallback.*
+2. [x] Auth + database. *Done 2026-12-02: schema + RLS + ranking functions, email/password sign up / in / out, password reset, `/auth/confirm`, protected `/map`. Verified on local Supabase (23 DB rule checks + all auth flows in the browser). Leftovers: hosted Supabase project + Vercel env vars + auth redirect URLs; generated DB types (`supabase gen types`); `place-photos` Storage bucket; `user_preferences` not used by the UI yet.*
 3. Place management (add / edit / delete / toggle status)
 4. Ranked list + want-to-try list, linked to the map
 5. Comparison-based ranking flow
@@ -85,21 +87,57 @@ Record each answer here (and the reasoning in `README.md`) once decided.
 ## Design system essentials (Grove)
 
 - **Colour:** OKLCH tokens, neutrals tinted toward green (hue ~145–155). Herb green `--color-primary` for actions and "been" pins; honey `--color-highlight` reserved for want-to-try and the current #1. Light mode is the default; dark mode is a "garden after dark".
-- **Type:** Bespoke Serif (display, headings, rank numerals) over Switzer (UI/body), both self-hosted from Fontshare. Replace the Geist fonts from create-next-app. Avoid Inter / Playfair / Fraunces / Space Grotesk.
+- **Type:** Bespoke Serif (display, headings, rank numerals) over Switzer (UI/body), variable versions loaded from **Fontshare's CDN** in `app/layout.tsx` (decided 2026-12-02). The Fontshare licence allows self-hosting but forbids distributing the font files through a public repository, so **never commit the font files**. Request each family in its own URL: combining two `@1` variable fonts in one Fontshare request returns the wrong second family. Avoid Inter / Playfair / Fraunces / Space Grotesk.
 - **Shape:** soft radii (`--radius-lg` rows/cards, `--radius-xl` duel card/sheet); green-tinted shadows; 4px spacing scale.
 - **Layout tokens:** `--rail-width` 25.75rem, `--sheet-max-width` 30rem, `--content-max-width` 72rem, `--page-max-width` 80rem.
 - **Place identity:** cuisine-tinted initial avatars keyed by `cuisineGroup`. No bundled logos, no stock food photos.
-- **Pins:** `divIcon` teardrops. Green with the rank numeral for been, honey with a star for want; the #1 gets a honey halo and stays out of clustering. OSM + CARTO attribution is required.
+- **Basemap:** the brand kit's CARTO tiles now need an API key (they return "API KEY REQUIRED" placeholders), so we use standard OSM tiles at `tile.openstreetmap.org` (decided 2026-12-02). `components/map/map.css` softens them with a CSS filter (desaturated, warm) and inverts them for dark mode. Attribution "© OpenStreetMap contributors" is required. Note: react-leaflet's `MapContainer` ignores `className` changes after mount, so theme classes go on a wrapper.
+- **Pins:** `divIcon` teardrops. Green with the rank numeral for been, honey with a star for want; the #1 gets a honey halo and stays out of clustering. Built in `components/map/pin-icon.ts` (44×48 tap box, tip on the anchor).
 - **Icons:** Lucide (16px inline, 20px actions, 24px nav).
 - **Tone:** fresh, opinionated, editorial. Explicitly not a dashboard.
 
+## Design preview (`design-reference/preview.jpg`)
+
+A concept image, **not** a spec: use it for direction, and let `design-challenges.md` decisions override it. What it shows for the desktop home screen:
+
+- **Header:** "Tastemap." serif wordmark (with a full stop) on the left; on the right a pill search field ("Search your places"), an icon-only theme toggle, an icon-only reset button (e.g. reset guest data), and a primary pill CTA "+ Add a place".
+- **Left rail (`--rail-width`), map fills the rest:** a "● London" city chip + count ("12 places · 9 ranked"); serif heading "Your top tables"; a one-line wedge ("Ranked head-to-head, so your #3 really is better than your #4, no five-star mush."); tabs **Ranked (n) | Want to try (n)** with an underline on the active tab; a horizontally scrolling row of cuisine filter chips ("All" active in green).
+- **Ranked rows:** big serif rank numeral → square avatar → name + small uppercase cuisine tag (e.g. `BASQUE`) → "Area · been N×" (from `visits`) → price on the right as **four £ with the unused ones muted** (`£££` + faint `£`). The **#1 row** has a honey-tinted background and border and a "TOP PICK" label in honey.
+- **Map:** warm, quiet light basemap; numbered green pins, the #1 pin larger with a halo; a small **legend card top-right** ("Been · ranked", "Want to try"); zoom controls bottom-left.
+
+**Where we deliberately differ:**
+- Avatars: the preview shows real logos; we use cuisine-tinted initials (brand kit: no bundled logos, and the logo differentiator wasn't picked).
+- Basemap: the preview uses CARTO (now needs a key); we use filtered OSM tiles. Tune the filter toward the preview's warmth.
+
 ## Data rules worth remembering
 
-- `status` is `"ranked"` (been) or `"want"`; want places have `rank: null` and never show a rank numeral.
+- `status` is `"been"` or `"want"` in the app and the database (the sample JSON says `"ranked"`; `lib/places/sample-data.ts` maps it). Want places have `rank: null` and never show a rank numeral. A **been place with `rank: null`** is visited but not placed yet (or removed from the ranking): green pin with a dot, offer "Rank it".
+- `lat`/`lng` may be null (location not set): such places stay in lists but aren't pinned (`hasLocation()`).
 - `cuisine` is one filterable string; `specialty` is editorial flavour ("Italian · Pasta").
 - `priceLevel` 1–4 or `null`, rendered £–££££ with a text equivalent; never "£null".
 - `website` may be `null` (Silk Road): render the link only when present.
 - Edge cases baked in: empty note (`akoko`), long note (`brat`), overlapping pins (Whitechapel, ~7 in Soho), far-south outliers (`silk-road`, `peckham-bazaar`) that "fit all pins" must include.
+
+## Supabase & auth
+
+**Key files:** `supabase/migrations/` (schema, RLS, functions), `supabase/config.jsonc` (local stack), `lib/supabase/{server,client,proxy,env}.ts`, `proxy.ts`, `lib/auth.ts` (Data Access Layer: `getCurrentUser`, `requireUser`, `safeNextPath`), `lib/places/db.ts` (row → `Place` mapping, queries), `app/(auth)/` (pages + Server Actions), `app/auth/confirm/route.ts` (email links: PKCE `code` or `token_hash`).
+
+**Rules:**
+- **Ranks change only through `set_place_rank(place, rank, comparisons)` and `unrank_place(place)`** (called via `supabase.rpc`). They save comparisons and shift other ranks in one transaction. Clients have no privilege to write `rank`, `user_id`, or `comparisons` directly; deleting a place closes its gap via trigger. Binary insertion runs in the client; only the final placement is sent.
+- A `been` place must be unranked before it can switch to `want` (check constraint).
+- Every table has RLS (owner-only). Adding a table means adding RLS policies and explicit grants in a new migration; never edit an applied migration.
+- With Cache Components, anything that reads the session goes **inside `<Suspense>`**. `lib/supabase/server.ts` calls `connection()` before `cookies()` so Supabase's clock reads never run during prerender.
+- `proxy.ts` refreshes the session and makes optimistic redirects (`/map` → sign-in; signed-in users skip `/sign-in`, `/sign-up`). Pages and Server Actions still verify with `requireUser()`/`getClaims()`; never rely on the proxy alone.
+- Redirect targets from `?next=` go through `safeNextPath()` (same-site paths only).
+- Auth errors are shown in plain language; reset requests never reveal whether an email exists.
+
+**Local dev:**
+- `npx supabase start` (Docker Desktop must be running) → put the printed API URL and publishable key in `.env.local` (see `.env.example`). Studio: http://127.0.0.1:54323, Mailpit (auth emails): http://127.0.0.1:54324.
+- `npx supabase db reset` replays migrations on a clean DB (wipes local data). `npx supabase migration new <name>` for schema changes.
+- After any schema change, run `supabase/checks/ranking-and-rls.sql` (command in its header); every line must be PASS. Add a check for each new rule.
+- Email confirmation is on locally (matches hosted). The throwaway local test account is in `.env.example`.
+
+**Hosted setup (before deploy):** create the project, run the migrations (`npx supabase link` + `npx supabase db push`), set `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (and `NEXT_PUBLIC_SITE_URL`) in Vercel, and in Auth → URL Configuration set the Site URL and add `https://<domain>/**` to the redirect URLs. Default email templates work as-is (PKCE).
 
 ## Non-negotiables
 
@@ -108,9 +146,16 @@ Record each answer here (and the reasoning in `README.md`) once decided.
 - **Guest mode:** one click from the landing page, seeded from the sample JSON, session-scoped, never touches the real DB, gentle sign-up prompts only.
 - **Submission:** deployed URL; submit the guest route (e.g. `/guest`), not the landing page.
 
-## Git hand-off (required after every change)
+## After every change (required)
 
-After **every** implementation, bug fix, or improvement, end the response with a copy-ready git hand-off for the developer:
+After **every** implementation, bug fix, or improvement:
+
+- Update "Build order & progress" (tick finished steps, note leftovers).
+- End the response with the git hand-off, then **Next up**: 1–3 suggested next tasks, most valuable first, each with a one-line reason. Draw from leftovers, the build order, and anything found while working (bugs, debt, a11y/perf gaps). Say so if nothing is pending.
+
+### Git hand-off
+
+End the response with a copy-ready git hand-off for the developer:
 
 1. **Branch name**: kebab-case with a type prefix: `feat/`, `fix/`, `refactor/`, `perf/`, `style/`, `docs/`, `chore/`, `test/` (e.g. `feat/comparison-flow`).
 2. **Commit title**: Conventional Commits, imperative, ≤ 72 chars (e.g. `feat(ranking): add binary-insertion comparison flow`).
