@@ -217,6 +217,8 @@ cp .env.example .env.local
 npm run dev
 ```
 
+Local Supabase is seeded with a confirmed test account that owns the 32-place London sample; its credentials are in `.env.example`. Regenerate the seed with `npm run seed:generate` after changing `data/sample-places.json`.
+
 Local auth emails (sign-up confirmation, password reset) are caught by Mailpit at http://127.0.0.1:54324. Supabase Studio is at http://127.0.0.1:54323.
 
 ### Environment Variables

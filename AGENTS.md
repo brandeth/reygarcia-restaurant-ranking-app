@@ -75,7 +75,7 @@ Mark a step `[x]` when it lands and note leftovers inline. This list is the sour
 
 1. [x] Foundation: tokens + fonts, data types from `sample-places.json`, a keyless map rendering pins (lazy-loaded, client-only). *Done 2026-12-02. Leftovers: pin clustering (Soho), map legend, zoom control bottom-left, tile-failure fallback.*
 2. [x] Auth + database. *Done 2026-12-02: schema + RLS + ranking functions, email/password sign up / in / out, password reset, `/auth/confirm`, protected `/map`. Verified on local Supabase (23 DB rule checks + all auth flows in the browser). Leftovers: hosted Supabase project + Vercel env vars + auth redirect URLs; generated DB types (`supabase gen types`); `place-photos` Storage bucket; `user_preferences` not used by the UI yet.*
-3. Place management (add / edit / delete / toggle status)
+3. [x] Place management (add / edit / delete / toggle status). *Done 2026-12-02: add/edit sheet at `/map/places/new` and `/map/places/[id]/edit`, map-click + "Pin map centre" location picker, delete with confirmation, "I've been" + Edit in pin popups, notice for places without a location. Verified in the browser on local Supabase. Leftovers: photo upload (needs a Storage bucket); marking a place "been" doesn't invite ranking yet (step 5); add-by-search (differentiator, next to the location picker); Next dev "Insight": signed-in navigations aren't instant because the session read isn't cached (`'use cache: private'` candidate); switching status in the form discards unsaved visit fields.*
 4. Ranked list + want-to-try list, linked to the map
 5. Comparison-based ranking flow
 6. Place detail sheet
@@ -135,9 +135,21 @@ A concept image, **not** a spec: use it for direction, and let `design-challenge
 - `npx supabase start` (Docker Desktop must be running) → put the printed API URL and publishable key in `.env.local` (see `.env.example`). Studio: http://127.0.0.1:54323, Mailpit (auth emails): http://127.0.0.1:54324.
 - `npx supabase db reset` replays migrations on a clean DB (wipes local data). `npx supabase migration new <name>` for schema changes.
 - After any schema change, run `supabase/checks/ranking-and-rls.sql` (command in its header); every line must be PASS. Add a check for each new rule.
-- Email confirmation is on locally (matches hosted). The throwaway local test account is in `.env.example`.
+- Email confirmation is on locally (matches hosted). **Seeded test account:** `supabase/seed.sql` creates a confirmed local user (credentials in `.env.example`) owning the full London sample (32 places, 14 ranked, 25 comparisons) on every `supabase start`/`db reset`. It is generated: edit `data/sample-places.json` or `scripts/generate-seed.mjs`, then `npm run seed:generate`. Never apply the seed to a hosted project (`db push` skips it by default; don't pass `--include-seed`).
 
 **Hosted setup (before deploy):** create the project, run the migrations (`npx supabase link` + `npx supabase db push`), set `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (and `NEXT_PUBLIC_SITE_URL`) in Vercel, and in Auth → URL Configuration set the Site URL and add `https://<domain>/**` to the redirect URLs. Default email templates work as-is (PKCE).
+
+## App structure & Next 16 gotchas
+
+**Signed-in app (`app/map/`):** `layout.tsx` holds the header and a `@sheet` parallel-route slot; `page.tsx` is the map. Forms open as a modal side sheet (`components/ui/sheet.tsx`, native `<dialog>` + `showModal()`) at their own URL: `@sheet/places/new`, `@sheet/places/[id]/edit`. Place writes go through Server Actions in `lib/places/actions.ts` (each re-checks the user), validated by `lib/places/validation.ts`; success calls `revalidatePath("/map", "layout")` then `redirect("/map")`.
+
+**Gotchas (each cost a bug here):**
+- **Every slot needs a `page.tsx` for the parent URL**, not just `default.tsx`. `default.tsx` only applies on a full page load; on client navigation back to `/map`, a slot without a matching page keeps showing its last content (the sheet stayed open after saving). `children` still needs `app/map/default.tsx` for hard loads of `/map/places/*`.
+- **Cache Components keeps old routes alive in React `<Activity>`** (hidden, not unmounted; effects cleaned up and re-run on show). react-leaflet's `MapContainer` crashes when revealed (`reading 'appendChild'`), so every map uses `key={useRemountOnReveal()}` (`lib/use-remount-on-reveal.ts`). Anything else holding imperative DOM/library state needs the same thought.
+- **Preserved state leaks into "fresh" screens**: the sheet is keyed on `useRouter().bfcacheId`, so every push to a sheet URL starts clean while back/forward restores a draft. `document.getElementById` can also find elements inside hidden Activity copies; check `checkVisibility()` when testing.
+- **React resets forms after an `action` prop finishes**, which would wipe a long form on a validation error. The place form submits via `onSubmit` + `startTransition(() => formAction(formData))` instead (auth forms are short and echo the email back instead).
+- **Leaflet `setIcon()` replaces the marker element**, dropping attributes like `aria-label`; `PlaceMarker` re-applies it in an effect keyed on icon + label. Clicks on controls rendered inside a map container bubble to the map: wrap them with `DomEvent.disableClickPropagation`.
+- Anything reading cookies/params must sit inside `<Suspense>`; the Supabase server client calls `connection()` first (see Supabase & auth).
 
 ## Non-negotiables
 
@@ -159,7 +171,7 @@ End the response with a copy-ready git hand-off for the developer:
 
 1. **Branch name**: kebab-case with a type prefix: `feat/`, `fix/`, `refactor/`, `perf/`, `style/`, `docs/`, `chore/`, `test/` (e.g. `feat/comparison-flow`).
 2. **Commit title**: Conventional Commits, imperative, ≤ 72 chars (e.g. `feat(ranking): add binary-insertion comparison flow`).
-3. **Commit description**: a short summary of what changed and why, then bullet points of the notable changes.
+3. **Commit description**: a short summary of what changed and why, then bullet points of the notable changes. **No hard line wraps**: the summary is one line, and each bullet is one line however long, so it pastes naturally.
 
 Put each of the three in its own fenced code block so it can be copied on its own.
 

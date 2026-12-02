@@ -25,5 +25,6 @@ export function placeAccessibleName(place: Place): string {
       : place.status === "been"
         ? "been, not ranked yet"
         : "want to try";
-  return `${place.name}, ${status}, ${place.cuisine}, ${place.area}`;
+  // Skip empty optional parts so it never reads "…, Other, ".
+  return [place.name, status, place.cuisine, place.area].filter(Boolean).join(", ");
 }

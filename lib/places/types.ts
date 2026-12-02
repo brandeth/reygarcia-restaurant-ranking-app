@@ -44,6 +44,8 @@ export type Place = {
   note: string;
   photo: string | null;
   website: string | null;
+  /** ISO date of the (latest) visit, for been places. */
+  visitedOn: string | null;
   /** ISO date (YYYY-MM-DD). */
   dateAdded: string;
 };
