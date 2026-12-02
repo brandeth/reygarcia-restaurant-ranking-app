@@ -2,7 +2,14 @@ import "server-only";
 
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import type { CuisineGroup, Place, PlaceStatus, PriceLevel } from "./types";
+import {
+  hasLocation,
+  type CuisineGroup,
+  type LatLng,
+  type Place,
+  type PlaceStatus,
+  type PriceLevel,
+} from "./types";
 
 /** A row of public.places (see supabase/migrations). */
 type PlaceRow = {
@@ -29,6 +36,8 @@ type PlaceRow = {
   updated_at: string;
 };
 
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const PLACE_COLUMNS =
   "id, user_id, name, cuisine, cuisine_group, specialty, area, address, lat, lng, " +
   "price_level, status, rank, visits, tags, note, photo_path, website, visited_on, " +
@@ -53,8 +62,38 @@ function toPlace(row: PlaceRow): Place {
     note: row.note,
     photo: row.photo_path,
     website: row.website,
+    visitedOn: row.visited_on,
     dateAdded: row.created_at.slice(0, 10),
   };
+}
+
+/**
+ * Where the location picker opens: the middle of the user's pinned places,
+ * or the given fallback (the sample city) when they have none.
+ */
+export function centerOf(places: Place[], fallback: LatLng): LatLng {
+  const located = places.filter(hasLocation);
+  if (located.length === 0) return fallback;
+  const lat = located.reduce((sum, p) => sum + p.lat, 0) / located.length;
+  const lng = located.reduce((sum, p) => sum + p.lng, 0) / located.length;
+  return { lat, lng };
+}
+
+/** One of the signed-in user's places, or null if it doesn't exist / isn't theirs. */
+export async function getMyPlace(id: string): Promise<Place | null> {
+  const user = await requireUser();
+  if (!UUID_PATTERN.test(id)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("places")
+    .select(PLACE_COLUMNS)
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .returns<PlaceRow[]>()
+    .maybeSingle();
+
+  if (error) throw new Error(`Couldn't load that place: ${error.message}`);
+  return data ? toPlace(data) : null;
 }
 
 /**

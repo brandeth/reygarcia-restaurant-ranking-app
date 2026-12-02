@@ -1,57 +1,10 @@
 "use client";
 
-import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { AuthFormState } from "@/app/(auth)/actions";
 
-type FieldProps = Omit<ComponentProps<"input">, "id" | "name"> & {
-  name: string;
-  label: string;
-  error?: string;
-  hint?: ReactNode;
-};
-
-/** Labelled input with its hint and error wired up via aria-describedby. */
-export function Field({ name, label, error, hint, required, ...input }: FieldProps) {
-  const id = `field-${name}`;
-  const hintId = hint ? `${id}-hint` : undefined;
-  const errorId = error ? `${id}-error` : undefined;
-  const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
-
-  return (
-    <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold text-text-primary">
-        {label}
-        {required && (
-          <span aria-hidden="true" className="text-text-tertiary">
-            {" "}
-            (required)
-          </span>
-        )}
-      </label>
-      <input
-        id={id}
-        name={name}
-        required={required}
-        aria-required={required || undefined}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className="h-11 rounded-md border border-border-strong bg-surface px-3 text-base text-text-primary placeholder:text-text-tertiary aria-invalid:border-danger"
-        {...input}
-      />
-      {hint && (
-        <p id={hintId} className="text-sm text-text-tertiary">
-          {hint}
-        </p>
-      )}
-      {error && (
-        <p id={errorId} className="text-sm font-medium text-danger">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
+export { Field } from "@/components/ui/field";
 
 export function SubmitButton({ children, pendingLabel }: { children: ReactNode; pendingLabel: string }) {
   const { pending } = useFormStatus();

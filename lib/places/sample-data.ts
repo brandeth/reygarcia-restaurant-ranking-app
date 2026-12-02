@@ -6,7 +6,7 @@ import type { Comparison, DatasetMeta, Place, PlacesDataset } from "./types";
  * places; the app (and the database) call that "been", so it's mapped here.
  * JSON imports widen string unions to `string`, hence the assertions.
  */
-type RawPlace = Omit<Place, "status"> & { status: "ranked" | "want" };
+type RawPlace = Omit<Place, "status" | "visitedOn"> & { status: "ranked" | "want" };
 
 const rawPlaces = raw.places as RawPlace[];
 
@@ -15,6 +15,7 @@ export const sampleDataset: PlacesDataset = {
   places: rawPlaces.map((p) => ({
     ...p,
     status: p.status === "ranked" ? "been" : "want",
+    visitedOn: null,
   })),
   comparisons: raw.comparisons as Comparison[],
 };

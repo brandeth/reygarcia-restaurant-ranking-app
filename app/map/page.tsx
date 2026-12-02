@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { signOut } from "@/app/(auth)/actions";
 import { LazyPlaceMap } from "@/components/map/lazy-place-map";
-import { requireUser } from "@/lib/auth";
 import { getMyPlaces } from "@/lib/places/db";
 import { sampleDataset } from "@/lib/places/sample-data";
+import { hasLocation } from "@/lib/places/types";
 
 export const metadata: Metadata = { title: "Your map" };
 
@@ -15,45 +14,18 @@ const FALLBACK = sampleDataset.meta;
 
 export default function MapPage() {
   return (
-    <div className="flex h-dvh flex-col">
-      <header className="flex items-center justify-between gap-4 border-b border-border bg-surface px-6 py-3">
-        <Link href="/map" className="font-display text-xl font-semibold text-text-primary">
-          Tastemap.
-        </Link>
-        <Suspense fallback={<div className="h-9 w-40" aria-hidden="true" />}>
-          <AccountMenu />
-        </Suspense>
-      </header>
-
-      <main className="relative flex-1">
-        <h1 className="sr-only">Your food map</h1>
-        <Suspense fallback={<MapLoading />}>
-          <MyMap />
-        </Suspense>
-      </main>
-    </div>
-  );
-}
-
-async function AccountMenu() {
-  const user = await requireUser();
-  return (
-    <div className="flex items-center gap-3">
-      {user.email && <p className="hidden text-sm text-text-tertiary sm:block">{user.email}</p>}
-      <form action={signOut}>
-        <button
-          type="submit"
-          className="h-9 rounded-full border border-border-strong px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-tertiary"
-        >
-          Sign out
-        </button>
-      </form>
-    </div>
+    <>
+      <h1 className="sr-only">Your food map</h1>
+      <Suspense fallback={<MapLoading />}>
+        <MyMap />
+      </Suspense>
+    </>
   );
 }
 
 async function MyMap() {
   const places = await getMyPlaces();
+  const unlocated = places.filter((p) => !hasLocation(p));
 
   return (
     <>
@@ -61,9 +33,35 @@ async function MyMap() {
         places={places}
         fallbackCenter={FALLBACK.center}
         fallbackZoom={FALLBACK.defaultZoom}
+        editable
         className="size-full"
       />
       {places.length === 0 && <EmptyState />}
+      {unlocated.length > 0 && (
+        <aside
+          aria-labelledby="unlocated-title"
+          className="absolute bottom-8 left-1/2 z-[1000] w-[min(24rem,calc(100%-2rem))] -translate-x-1/2 rounded-lg border border-border bg-surface px-4 py-3 text-sm shadow-md"
+        >
+          <h2 id="unlocated-title" className="mb-1 font-body text-sm font-semibold">
+            {unlocated.length === 1 ? "1 place has" : `${unlocated.length} places have`} no
+            location yet
+          </h2>
+          <ul className="flex flex-wrap gap-x-3 gap-y-1">
+            {unlocated.map((p) => (
+              <li key={p.id}>
+                <Link
+                  href={`/map/places/${p.id}/edit`}
+                  scroll={false}
+                  className="font-semibold text-primary underline underline-offset-2"
+                >
+                  {p.name}
+                  <span className="sr-only">: add a location</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
     </>
   );
 }
@@ -78,17 +76,22 @@ function EmptyState() {
         Your map is waiting
       </h2>
       <p className="mb-4 text-sm">
-        Add the places you love and the ones you&apos;re itching to try. Each time you mark
-        one as been, a couple of quick &ldquo;which was better?&rdquo; questions slot it into
-        your ranking.
+        Add the places you love and the ones you&apos;re itching to try. Each time you mark one
+        as been, a couple of quick &ldquo;which was better?&rdquo; questions slot it into your
+        ranking.
       </p>
-      <p className="text-sm text-text-tertiary">
-        Adding places is coming next. Meanwhile,{" "}
-        <Link href="/guest" className="font-semibold text-primary underline underline-offset-2">
-          explore the London sample map
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Link
+          href="/map/places/new"
+          scroll={false}
+          className="inline-flex h-10 items-center rounded-full bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover"
+        >
+          Add your first place
         </Link>
-        .
-      </p>
+        <Link href="/guest" className="text-sm font-semibold text-primary underline underline-offset-2">
+          Explore the London sample
+        </Link>
+      </div>
     </section>
   );
 }
