@@ -6,6 +6,7 @@ import { Marker, Popup, useMap } from "react-leaflet";
 
 import { placeAccessibleName, priceLabel, priceSymbols } from "@/lib/places/format";
 import type { LocatedPlace, Place } from "@/lib/places/types";
+import { POPUP_ROOM_BELOW } from "./map-base";
 import { placePinIcon } from "./pin-icon";
 import { PlacePopupActions } from "./place-popup-actions";
 
@@ -84,6 +85,8 @@ export const PlaceMarker = memo(function PlaceMarker({
     const popup = marker?.getPopup();
     if (!request || !marker || !popup) return;
 
+    // The list sheet may have just resized the map: aim with its new size.
+    map.invalidateSize();
     // The popup's own auto-pan would cancel the flight, so it waits for the end.
     popup.options.autoPan = false;
     const onArrive = () => {
@@ -128,7 +131,7 @@ export const PlaceMarker = memo(function PlaceMarker({
       eventHandlers={eventHandlers}
     >
       {/* Wide enough for the three actions on one line. */}
-      <Popup minWidth={editable ? 240 : 50}>
+      <Popup minWidth={editable ? 240 : 50} autoPanPaddingBottomRight={POPUP_ROOM_BELOW}>
         <PlaceSummary place={place} />
         {editable && <PlacePopupActions place={place} />}
       </Popup>

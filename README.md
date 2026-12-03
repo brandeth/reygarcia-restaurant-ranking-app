@@ -71,7 +71,7 @@ These are the product and design choices I made where the spec left room for int
 **My approach:**
 
 - **Desktop:** a ranked rail on the left and the map filling the rest, both always visible.
-- **Phones:** the map leads, with the list as a bottom sheet that peeks over it and expands with a tap or swipe. The map ends where the sheet begins, so pins centre in the visible area.
+- **Phones:** the map leads, with the list as a bottom sheet that rests at three heights: half, nearly full, or collapsed to just the search box when you want the map. Swipe it, or use the buttons. Choosing a pin brings a collapsed list back, so you still see its row. The map ends where the sheet begins, so pins centre in the visible area.
 - **Two-way linking:** hovering or focusing a row highlights its pin, and the reverse. Choosing a row flies to its pin and opens the popup. Choosing a pin opens the right tab and scrolls to its row.
 - **One component** serves both the signed-in map and the guest map.
 

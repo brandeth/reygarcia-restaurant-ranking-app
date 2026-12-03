@@ -6,6 +6,7 @@ import { Marker, Popup, useMap, useMapEvents } from "react-leaflet";
 
 import { groupPins, splitZoom } from "@/lib/map/cluster";
 import type { LocatedPlace } from "@/lib/places/types";
+import { POPUP_ROOM_BELOW } from "./map-base";
 import { clusterIcon } from "./pin-icon";
 import { PlaceMarker, type PlaceMarkerProps } from "./place-marker";
 
@@ -239,7 +240,7 @@ const ClusterMarker = memo(
         eventHandlers={eventHandlers}
       >
         {toZoom === null && (
-          <Popup minWidth={200}>
+          <Popup minWidth={200} autoPanPaddingBottomRight={POPUP_ROOM_BELOW}>
             <p className="m-0! font-display text-base font-semibold text-text-primary">
               {members.length} places here
             </p>

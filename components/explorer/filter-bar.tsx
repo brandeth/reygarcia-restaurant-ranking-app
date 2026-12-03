@@ -49,7 +49,8 @@ export function FilterBar({ places, shown, filters, onChange, open, onOpenChange
   }
 
   return (
-    <div role="search" className="grid grid-cols-1 gap-2 pt-2">
+    // Above the tabs, whose background would cut off the focus ring.
+    <div role="search" className="relative z-10 grid grid-cols-1 gap-2 pt-2">
       <div className="flex gap-2">
         <label htmlFor={`${id}-search`} className="sr-only">
           Search your places
