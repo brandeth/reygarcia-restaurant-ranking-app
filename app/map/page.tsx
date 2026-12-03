@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { PlaceExplorer } from "@/components/explorer/place-explorer";
 import { LazyPlaceMap } from "@/components/map/lazy-place-map";
 import { getMyPlaces } from "@/lib/places/db";
 import { sampleDataset } from "@/lib/places/sample-data";
-import { hasLocation } from "@/lib/places/types";
 
 export const metadata: Metadata = { title: "Your map" };
 
@@ -25,44 +25,28 @@ export default function MapPage() {
 
 async function MyMap() {
   const places = await getMyPlaces();
-  const unlocated = places.filter((p) => !hasLocation(p));
+
+  if (places.length === 0) {
+    return (
+      <>
+        <LazyPlaceMap
+          places={places}
+          fallbackCenter={FALLBACK.center}
+          fallbackZoom={FALLBACK.defaultZoom}
+          className="absolute inset-0"
+        />
+        <EmptyState />
+      </>
+    );
+  }
 
   return (
-    <>
-      <LazyPlaceMap
-        places={places}
-        fallbackCenter={FALLBACK.center}
-        fallbackZoom={FALLBACK.defaultZoom}
-        editable
-        className="size-full"
-      />
-      {places.length === 0 && <EmptyState />}
-      {unlocated.length > 0 && (
-        <aside
-          aria-labelledby="unlocated-title"
-          className="absolute bottom-8 left-1/2 z-[1000] w-[min(24rem,calc(100%-2rem))] -translate-x-1/2 rounded-lg border border-border bg-surface px-4 py-3 text-sm shadow-md"
-        >
-          <h2 id="unlocated-title" className="mb-1 font-body text-sm font-semibold">
-            {unlocated.length === 1 ? "1 place has" : `${unlocated.length} places have`} no
-            location yet
-          </h2>
-          <ul className="flex flex-wrap gap-x-3 gap-y-1">
-            {unlocated.map((p) => (
-              <li key={p.id}>
-                <Link
-                  href={`/map/places/${p.id}/edit`}
-                  scroll={false}
-                  className="font-semibold text-primary underline underline-offset-2"
-                >
-                  {p.name}
-                  <span className="sr-only">: add a location</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </aside>
-      )}
-    </>
+    <PlaceExplorer
+      places={places}
+      fallbackCenter={FALLBACK.center}
+      fallbackZoom={FALLBACK.defaultZoom}
+      editable
+    />
   );
 }
 

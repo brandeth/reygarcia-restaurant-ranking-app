@@ -61,13 +61,16 @@ These are the product and design choices I made where the spec left room for int
 
 ### Map and List, Living Together
 
-**The problem I was solving:**
-<!-- Two views of one dataset — spatial vs ordered — that must feel like one product, on desktop and on mobile. -->
+**The problem I was solving:** the map answers "what's near me?" and the ranked list answers "what's best?". They show the same places, so they have to feel like one product, including on a phone where both can't fill the screen.
 
 **My approach:**
-<!-- Side-by-side, drawer, toggle, bottom sheet? What leads on load? How does selecting in one view reflect in the other? How do filters/search drive both? -->
 
-**Why I chose this approach:**
+- **Desktop:** a ranked rail on the left and the map filling the rest, both always visible.
+- **Phones:** the map leads, with the list as a bottom sheet that peeks over it and expands with a tap or swipe. The map ends where the sheet begins, so pins centre in the visible area.
+- **Two-way linking:** hovering or focusing a row highlights its pin, and the reverse. Choosing a row flies to its pin and opens the popup. Choosing a pin opens the right tab and scrolls to its row.
+- **One component** serves both the signed-in map and the guest map.
+
+**Why I chose this approach:** a bottom sheet keeps both views on screen, so a tap in one can be seen in the other; a Map / List toggle would hide one of them. Moving the map on selection means a chosen place is never off-screen.
 
 **What I'd do differently:**
 
