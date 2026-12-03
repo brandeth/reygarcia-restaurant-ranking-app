@@ -22,7 +22,7 @@ export type PlaceInput = {
 
 export type PlaceField =
   | "name" | "status" | "cuisine" | "cuisineGroup" | "specialty" | "area" | "address"
-  | "location" | "priceLevel" | "tags" | "note" | "website" | "visitedOn" | "visits";
+  | "location" | "priceLevel" | "tags" | "note" | "website" | "visitedOn" | "visits" | "photo";
 
 export type PlaceFieldErrors = Partial<Record<PlaceField, string>>;
 

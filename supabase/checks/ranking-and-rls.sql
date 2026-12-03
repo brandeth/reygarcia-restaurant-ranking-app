@@ -115,11 +115,42 @@ begin
   exception when insufficient_privilege then raise notice 'PASS ranking requires auth'; end;
 end $$;
 
+-- Photos: owner-only files, and places can only point at their owner's folder.
+do $$
+declare
+  ua constant text := '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
+  ub constant text := '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}';
+  own constant text := '00000000-0000-0000-0000-00000000000a/11111111-1111-4111-8111-111111111111.jpg';
+  other constant text := '00000000-0000-0000-0000-00000000000b/11111111-1111-4111-8111-111111111111.jpg';
+  pid uuid; n int;
+begin
+  perform set_config('request.jwt.claims', ua, true);
+
+  insert into storage.objects (bucket_id, name) values ('place-photos', own);
+  select count(*) into n from storage.objects where bucket_id = 'place-photos';
+  if n = 1 then raise notice 'PASS owner can add and read their photo'; else raise notice 'FAIL owner sees % photos', n; end if;
+
+  begin insert into storage.objects (bucket_id, name) values ('place-photos', other); raise notice 'FAIL photo added to another user''s folder';
+  exception when insufficient_privilege then raise notice 'PASS cannot add a photo to another user''s folder'; end;
+
+  insert into places (name, status, photo_path) values ('Photo', 'want', own) returning id into pid;
+  raise notice 'PASS place can point at its owner''s photo';
+
+  begin update places set photo_path = other where id = pid; raise notice 'FAIL place points at another user''s photo';
+  exception when check_violation then raise notice 'PASS place cannot point at another user''s photo'; end;
+
+  perform set_config('request.jwt.claims', ub, true);
+  select count(*) into n from storage.objects where bucket_id = 'place-photos';
+  if n = 0 then raise notice 'PASS other users cannot see the photo'; else raise notice 'FAIL other user sees % photos', n; end if;
+end $$;
+
 reset role;
 set local role anon;
 do $$ begin
   begin perform count(*) from public.places; raise notice 'FAIL anon can read places';
   exception when insufficient_privilege then raise notice 'PASS anon cannot read places'; end;
+  if (select count(*) from storage.objects where bucket_id = 'place-photos') = 0
+  then raise notice 'PASS anon cannot see photos'; else raise notice 'FAIL anon can see photos'; end if;
   begin perform public.set_place_rank(gen_random_uuid(), 1); raise notice 'FAIL anon can call set_place_rank';
   exception when insufficient_privilege then raise notice 'PASS anon cannot call set_place_rank'; end;
 end $$;

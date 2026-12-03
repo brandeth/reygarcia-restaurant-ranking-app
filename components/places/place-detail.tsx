@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
 import { LazyMiniMap } from "@/components/map/lazy-mini-map";
@@ -14,6 +15,8 @@ type Props = {
   rankedCount: number;
   /** Ranking and status actions, shown under the summary. */
   actions?: ReactNode;
+  /** Shown under the photo, e.g. buttons to add or change it. */
+  photoActions?: ReactNode;
   /** Shown when there's no location, e.g. a link to add one. */
   addLocation?: ReactNode;
   footer?: ReactNode;
@@ -23,7 +26,7 @@ type Props = {
  * Everything about one place. It only displays: actions come in as slots, so
  * guest mode can show the same view with its own.
  */
-export function PlaceDetail({ place, rankedCount, actions, addLocation, footer }: Props) {
+export function PlaceDetail({ place, rankedCount, actions, photoActions, addLocation, footer }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const baseId = useId();
 
@@ -39,10 +42,11 @@ export function PlaceDetail({ place, rankedCount, actions, addLocation, footer }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="grid flex-1 content-start gap-6 overflow-y-auto px-6 pt-1 pb-6">
+      <div className="relative grid flex-1 content-start gap-6 overflow-y-auto px-6 pt-1 pb-6">
         <div className="grid gap-4">
           <div className="flex items-start gap-4">
-            <PlaceAvatar place={place} size="lg" />
+            {/* The photo has its own spot below, so this stays the initial. */}
+            <PlaceAvatar place={{ ...place, photo: null }} size="lg" />
             <div className="grid min-w-0 gap-1.5">
               <h3 ref={headingRef} tabIndex={-1} className="text-2xl wrap-break-word outline-none">
                 {place.name}
@@ -58,6 +62,22 @@ export function PlaceDetail({ place, rankedCount, actions, addLocation, footer }
           <Standing place={place} rankedCount={rankedCount} />
           {actions}
         </div>
+
+        {(place.photo || photoActions) && (
+          <div className="grid gap-2">
+            {place.photo && (
+              <Image
+                src={place.photo}
+                alt={`Your photo from ${place.name}`}
+                width={480}
+                height={320}
+                unoptimized
+                className="aspect-3/2 w-full rounded-lg border border-border bg-bg-secondary object-cover"
+              />
+            )}
+            {photoActions}
+          </div>
+        )}
 
         <section aria-labelledby={`${baseId}-note`}>
           <h4 id={`${baseId}-note`} className="mb-1 text-sm font-semibold text-text-primary">

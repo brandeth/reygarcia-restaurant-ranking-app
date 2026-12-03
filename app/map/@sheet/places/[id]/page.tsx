@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { DeletePlaceButton } from "@/components/places/delete-place-button";
 import { PlaceDetail, PlaceDetailSkeleton } from "@/components/places/place-detail";
 import { PlaceDetailActions } from "@/components/places/place-detail-actions";
+import { PlacePhotoActions } from "@/components/places/place-photo-actions";
 import { Sheet } from "@/components/ui/sheet";
 import { getMyPlaces } from "@/lib/places/db";
 
@@ -43,6 +44,7 @@ async function MyPlaceDetail({ params }: Pick<PageProps<"/map/places/[id]">, "pa
       place={place}
       rankedCount={places.filter((p) => p.rank !== null).length}
       actions={<PlaceDetailActions place={place} />}
+      photoActions={<PlacePhotoActions place={place} />}
       addLocation={
         <Link href={editHref} scroll={false} className="font-semibold text-primary underline underline-offset-2">
           Add a location

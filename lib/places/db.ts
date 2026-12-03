@@ -2,6 +2,7 @@ import "server-only";
 
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { photoUrl } from "./photos";
 import {
   hasLocation,
   type CuisineGroup,
@@ -60,7 +61,7 @@ function toPlace(row: PlaceRow): Place {
     visits: row.visits,
     tags: row.tags,
     note: row.note,
-    photo: row.photo_path,
+    photo: row.photo_path && photoUrl(row.photo_path),
     website: row.website,
     visitedOn: row.visited_on,
     dateAdded: row.created_at.slice(0, 10),
