@@ -12,6 +12,8 @@ type Props = {
   allPlaces: Place[];
   filterBar: ReactNode;
   filtersOpen: boolean;
+  /** Phones only: the sheet is down, with just the search showing. */
+  collapsed: boolean;
   onClearFilters: () => void;
   /** Shown as a chip when the map is about one city (the guest sample). */
   city?: string;
@@ -33,6 +35,7 @@ export function PlaceRail({
   allPlaces,
   filterBar,
   filtersOpen,
+  collapsed,
   onClearFilters,
   city,
   tab,
@@ -76,7 +79,7 @@ export function PlaceRail({
 
   return (
     <>
-      <div className="grid gap-2 px-4 pt-1 pb-2 sm:px-6 sm:pt-6">
+      <div className={`grid gap-2 px-4 pt-1 pb-2 sm:px-6 sm:pt-6 ${collapsed ? "max-sm:hidden" : ""}`}>
         <p className="flex items-center gap-2 text-sm text-text-secondary">
           {city && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-bg-secondary px-3 py-1 font-semibold text-text-primary">
@@ -97,7 +100,10 @@ export function PlaceRail({
       {/* Open, the choices scroll with the page instead of inside a small box. */}
       <div className={`z-10 mb-2 bg-surface px-4 sm:px-6 ${filtersOpen ? "" : "sticky top-0"}`}>
         {filterBar}
-        <div className="flex items-center justify-between gap-3 border-b border-border">
+        {/* Hidden rather than clipped, so focus can't land out of sight. */}
+        <div
+          className={`flex items-center justify-between gap-3 border-b border-border ${collapsed ? "max-sm:hidden" : ""}`}
+        >
           <div role="tablist" aria-label="Your places" onKeyDown={onTabKeyDown} className="flex shrink-0 gap-4">
             {TABS.map((t) => (
               <button
@@ -146,7 +152,7 @@ export function PlaceRail({
         role="tabpanel"
         id={`${baseId}-panel`}
         aria-labelledby={`${baseId}-tab-${tab}`}
-        className="px-2 pb-6 sm:px-3"
+        className={`px-2 pb-6 sm:px-3 ${collapsed ? "max-sm:hidden" : ""}`}
       >
         {groups.length === 0 && allPlaces.some((p) => p.status === tab) && (
           <NoMatches

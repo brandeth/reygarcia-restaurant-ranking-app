@@ -10,7 +10,7 @@ import { MapContainer, useMap, ZoomControl } from "react-leaflet";
 import { hasLocation, type LatLng, type LocatedPlace, type Place } from "@/lib/places/types";
 import { useColorScheme } from "@/lib/use-color-scheme";
 import { useRemountOnReveal } from "@/lib/use-remount-on-reveal";
-import { BaseTiles } from "./map-base";
+import { BaseTiles, ResizeWithContainer } from "./map-base";
 import { PinLayer } from "./pin-layer";
 
 export type PlaceMapProps = {
@@ -87,6 +87,7 @@ export default function PlaceMap({
       >
         <ZoomControl position="bottomleft" />
         <BaseTiles />
+        <ResizeWithContainer />
         <FitToPlaces places={located} fitKey={fitKey} />
 
         <PinLayer
