@@ -82,12 +82,18 @@ export const PlaceRow = memo(function PlaceRow({
     </>
   );
 
-  const linkClass = "font-semibold text-primary underline underline-offset-2";
+  const linkClass = "inline-block font-semibold text-primary underline underline-offset-2 pointer-coarse:py-3";
   // Unplaced places say so here; pinned ones can also do this from the popup.
   const rankLink = editable && place.status === "been" && (place.rank === null || !located) && (
     <Link href={`/map/places/${place.id}/rank`} scroll={false} className={linkClass}>
       {place.rank === null ? "Rank it" : "Re-rank"}
       <span className="sr-only">: {place.name}</span>
+    </Link>
+  );
+
+  const detailsLink = editable && (
+    <Link href={`/map/places/${place.id}`} scroll={false} className={linkClass}>
+      Details<span className="sr-only"> of {place.name}</span>
     </Link>
   );
 
@@ -103,6 +109,7 @@ export const PlaceRow = memo(function PlaceRow({
               Add a location<span className="sr-only"> for {place.name}</span>
             </Link>
           )}
+          {detailsLink}
           {rankLink}
           {editable && place.rank !== null && <RemoveFromRanking place={place} />}
         </div>
@@ -121,17 +128,22 @@ export const PlaceRow = memo(function PlaceRow({
       onPointerLeave={(e) => e.pointerType === "mouse" && onHighlight(null)}
       onFocus={() => onHighlight(place.id)}
       onBlur={() => onHighlight(null)}
-      className={`${rowClass} scroll-mt-16 scroll-mb-3`}
+      className={`${rowClass} scroll-mt-16 scroll-mb-12`}
     >
       {content}
     </button>
   );
 
-  if (!rankLink) return row;
+  // The popup has this too, but by keyboard it's a long way from the list.
+  const showDetails = selected && detailsLink;
+  if (!rankLink && !showDetails) return row;
   return (
     <>
       {row}
-      <p className="px-3 pt-1 pb-2 text-sm">{rankLink}</p>
+      <p className="flex gap-4 px-3 pt-1 pb-2 text-sm">
+        {showDetails}
+        {rankLink}
+      </p>
     </>
   );
 });

@@ -28,3 +28,22 @@ export function placeAccessibleName(place: Place): string {
   // Skip empty optional parts so it never reads "…, Other, ".
   return [place.name, status, place.cuisine, place.area].filter(Boolean).join(", ");
 }
+
+/** "2026-03-07" → "7 Mar 2026". UTC, so it can't slip a day by timezone. */
+export function formatDate(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** A short name for a link: "https://www.brat.com/menu" → "brat.com". */
+export function websiteLabel(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}

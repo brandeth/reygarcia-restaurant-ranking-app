@@ -5,22 +5,15 @@ import "./map.css";
 
 import { Fragment, memo, useEffect, useMemo, useRef } from "react";
 import { latLngBounds, type LatLngBoundsExpression, type Marker as LeafletMarker } from "leaflet";
-import { MapContainer, Marker, Popup, TileLayer, useMap, ZoomControl } from "react-leaflet";
+import { MapContainer, Marker, Popup, useMap, ZoomControl } from "react-leaflet";
 
 import { placeAccessibleName, priceLabel, priceSymbols } from "@/lib/places/format";
 import { hasLocation, type LatLng, type LocatedPlace, type Place } from "@/lib/places/types";
 import { useColorScheme } from "@/lib/use-color-scheme";
 import { useRemountOnReveal } from "@/lib/use-remount-on-reveal";
+import { BaseTiles } from "./map-base";
 import { placePinIcon } from "./pin-icon";
 import { PlacePopupActions } from "./place-popup-actions";
-
-// Standard OpenStreetMap raster tiles: keyless, free with attribution
-// (CARTO basemaps now require an API key). map.css softens them toward a
-// warm, low-saturation look and gives dark mode an inverted treatment.
-const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-
-const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 export type PlaceMapProps = {
   places: Place[];
@@ -87,7 +80,7 @@ export default function PlaceMap({
         zoomControl={false}
       >
         <ZoomControl position="bottomleft" />
-        <TileLayer url={TILE_URL} attribution={ATTRIBUTION} maxZoom={19} />
+        <BaseTiles />
 
         {located.map((place) => (
           <PlaceMarker
@@ -207,7 +200,8 @@ const PlaceMarker = memo(function PlaceMarker({
       zIndexOffset={(active ? 5000 : 0) + (place.rank ? 1000 - place.rank : 0)}
       eventHandlers={eventHandlers}
     >
-      <Popup>
+      {/* Wide enough for the three actions on one line. */}
+      <Popup minWidth={editable ? 240 : 50}>
         <PlaceSummary place={place} />
         {editable && <PlacePopupActions place={place} />}
       </Popup>

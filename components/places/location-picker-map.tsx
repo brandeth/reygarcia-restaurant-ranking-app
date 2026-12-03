@@ -3,17 +3,14 @@
 import "leaflet/dist/leaflet.css";
 import "@/components/map/map.css";
 
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { DomEvent, divIcon, type DragEndEvent } from "leaflet";
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, Marker, useMap, useMapEvents } from "react-leaflet";
 
+import { BaseTiles, ResizeOnOpen } from "@/components/map/map-base";
 import type { LatLng } from "@/lib/places/types";
 import { useColorScheme } from "@/lib/use-color-scheme";
 import { useRemountOnReveal } from "@/lib/use-remount-on-reveal";
-
-const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 const pickedIcon = divIcon({
   className: "tm-pin-box",
@@ -43,7 +40,7 @@ export default function LocationPickerMap({ value, onChange, fallbackCenter }: L
           zoom={value ? 16 : 13}
           scrollWheelZoom
         >
-          <TileLayer url={TILE_URL} attribution={ATTRIBUTION} maxZoom={19} />
+          <BaseTiles />
           <ClickToPick onChange={onChange} />
           <ResizeOnOpen />
           {value && (
@@ -65,16 +62,6 @@ function ClickToPick({ onChange }: { onChange: LocationPickerMapProps["onChange"
   useMapEvents({
     click: (e) => onChange({ lat: round(e.latlng.lat), lng: round(e.latlng.lng) }),
   });
-  return null;
-}
-
-/** The map mounts inside a just-opened dialog; recompute its size once visible. */
-function ResizeOnOpen() {
-  const map = useMap();
-  useEffect(() => {
-    const id = window.setTimeout(() => map.invalidateSize(), 50);
-    return () => window.clearTimeout(id);
-  }, [map]);
   return null;
 }
 

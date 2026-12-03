@@ -9,18 +9,23 @@ import { getMyPlaces } from "@/lib/places/db";
 
 export const metadata: Metadata = { title: "Rank a place" };
 
-export default function RankPlaceSheet({ params }: PageProps<"/map/places/[id]/rank">) {
+export default function RankPlaceSheet({ params, searchParams }: PageProps<"/map/places/[id]/rank">) {
   return (
     <Sheet title="Rank a place" closeHref="/map" variant="card">
       <Suspense fallback={<RankingCardSkeleton />}>
-        <RankPlace params={params} />
+        <RankPlace params={params} searchParams={searchParams} />
       </Suspense>
     </Sheet>
   );
 }
 
-async function RankPlace({ params }: { params: PageProps<"/map/places/[id]/rank">["params"] }) {
+async function RankPlace({
+  params,
+  searchParams,
+}: Pick<PageProps<"/map/places/[id]/rank">, "params" | "searchParams">) {
   const { id } = await params;
+  // Opened from the detail sheet: finishing goes back there.
+  const fromDetails = (await searchParams).from === "details";
   const places = await getMyPlaces();
   const place = places.find((p) => p.id === id);
 
@@ -44,7 +49,7 @@ async function RankPlace({ params }: { params: PageProps<"/map/places/[id]/rank"
       place={place}
       // getMyPlaces() returns ranked places first, in order.
       ranked={places.filter((p) => p.rank !== null && p.id !== place.id)}
-      closeHref="/map"
+      closeHref={fromDetails ? `/map/places/${place.id}` : "/map"}
       onPlace={placeByAnswers}
     />
   );
