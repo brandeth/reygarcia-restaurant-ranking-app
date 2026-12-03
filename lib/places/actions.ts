@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getCurrentUser } from "@/lib/auth";
+import { replayAnswers, type Answer } from "@/lib/ranking/insertion";
 import { createClient } from "@/lib/supabase/server";
 import { UUID_PATTERN } from "./db";
 import { parsePlaceForm, type PlaceFieldErrors } from "./validation";
@@ -20,9 +21,13 @@ async function authorizedClient() {
   return { user, supabase: await createClient() };
 }
 
-function done(): never {
+function done(next = "/map"): never {
   revalidatePath("/map", "layout");
-  redirect("/map");
+  redirect(next);
+}
+
+function rankPath(id: string) {
+  return `/map/places/${id}/rank`;
 }
 
 export async function createPlace(
@@ -33,10 +38,15 @@ export async function createPlace(
   if (!data) return { fieldErrors };
 
   const { supabase } = await authorizedClient();
-  const { error } = await supabase.from("places").insert(data);
+  const { data: created, error } = await supabase
+    .from("places")
+    .insert(data)
+    .select("id")
+    .single<{ id: string }>();
   if (error) return { error: "We couldn't save this place. Please try again." };
 
-  done();
+  // Somewhere you've been goes straight into its first comparison.
+  done(data.status === "been" ? rankPath(created.id) : "/map");
 }
 
 export async function updatePlace(
@@ -49,6 +59,13 @@ export async function updatePlace(
   if (!data) return { fieldErrors };
 
   const { user, supabase } = await authorizedClient();
+
+  const { data: before } = await supabase
+    .from("places")
+    .select("status")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle<{ status: string }>();
 
   // A ranked place has to leave the ranking before it can become want-to-try.
   if (data.status === "want") {
@@ -65,10 +82,10 @@ export async function updatePlace(
   if (error) return { error: "We couldn't save your changes. Please try again." };
   if (!updated?.length) return { error: "That place doesn't exist any more." };
 
-  done();
+  done(before?.status === "want" && data.status === "been" ? rankPath(id) : "/map");
 }
 
-/** Quick "I've been" from the map: want → been (ranking comes in the next step). */
+/** Quick "I've been" from the map: want → been. The caller then opens the ranking flow. */
 export async function markAsBeen(id: string): Promise<{ error?: string }> {
   if (!UUID_PATTERN.test(id)) return { error: "That place doesn't exist." };
   const { user, supabase } = await authorizedClient();
@@ -90,4 +107,60 @@ export async function deletePlace(id: string): Promise<{ error?: string }> {
   const { error } = await supabase.from("places").delete().eq("id", id).eq("user_id", user.id);
   if (error) return { error: "We couldn't delete this place. Please try again." };
   done();
+}
+
+/**
+ * Places a been place from its head-to-head answers (first time or re-rank).
+ * The rank is worked out here by replaying the answers against the current
+ * ranking; the browser never sends a position. `stale` means the ranking has
+ * changed since the questions were asked.
+ */
+export async function placeByAnswers(
+  id: string,
+  answers: Answer[],
+): Promise<{ rank?: number; error?: string; stale?: boolean }> {
+  if (!UUID_PATTERN.test(id)) return { error: "That place doesn't exist." };
+  const { user, supabase } = await authorizedClient();
+
+  const { data: ranked, error: readError } = await supabase
+    .from("places")
+    .select("id")
+    .eq("user_id", user.id)
+    .not("rank", "is", null)
+    .neq("id", id)
+    .order("rank")
+    .returns<{ id: string }[]>();
+  if (readError) return { error: "We couldn't save this ranking. Your answers are safe: try again." };
+
+  // Server Actions are public endpoints, so the shape is checked too.
+  const step = Array.isArray(answers)
+    ? replayAnswers(ranked.map((p) => p.id), answers)
+    : null;
+  if (!step?.done) {
+    return { stale: true, error: "Your ranking has changed since you started, so the questions have to start again." };
+  }
+
+  const { error } = await supabase.rpc("set_place_rank", {
+    p_place_id: id,
+    p_rank: step.rank,
+    p_comparisons: answers.map((answer) => ({
+      a_id: id,
+      b_id: answer.opponentId,
+      result: answer.result === "win" ? "a" : answer.result === "loss" ? "b" : "tie",
+    })),
+  });
+  if (error) return { error: "We couldn't save this ranking. Your answers are safe: try again." };
+
+  revalidatePath("/map", "layout");
+  return { rank: step.rank };
+}
+
+/** Takes a place out of the ranking but keeps it, and its comparisons. */
+export async function removeFromRanking(id: string): Promise<{ error?: string }> {
+  if (!UUID_PATTERN.test(id)) return { error: "That place doesn't exist." };
+  const { supabase } = await authorizedClient();
+  const { error } = await supabase.rpc("unrank_place", { p_place_id: id });
+  if (error) return { error: "We couldn't update your ranking. Please try again." };
+  revalidatePath("/map", "layout");
+  return {};
 }

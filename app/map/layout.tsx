@@ -36,7 +36,8 @@ export default function MapLayout({ children, sheet }: LayoutProps<"/map">) {
         </div>
       </header>
 
-      <main className="relative flex-1">{children}</main>
+      {/* Focusable so closing a sheet always has somewhere to return focus. */}
+      <main tabIndex={-1} className="relative flex-1 outline-none">{children}</main>
       {sheet}
     </div>
   );

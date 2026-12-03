@@ -5,6 +5,7 @@ import { memo } from "react";
 
 import { PlaceAvatar } from "@/components/places/place-avatar";
 import { PriceMark } from "@/components/places/price-mark";
+import { RemoveFromRanking } from "@/components/ranking/remove-from-ranking";
 import { hasLocation, type Place } from "@/lib/places/types";
 
 type Props = {
@@ -81,28 +82,35 @@ export const PlaceRow = memo(function PlaceRow({
     </>
   );
 
-  // No pin to go to: show the details, plus a way to fix it.
+  const linkClass = "font-semibold text-primary underline underline-offset-2";
+  // Unplaced places say so here; pinned ones can also do this from the popup.
+  const rankLink = editable && place.status === "been" && (place.rank === null || !located) && (
+    <Link href={`/map/places/${place.id}/rank`} scroll={false} className={linkClass}>
+      {place.rank === null ? "Rank it" : "Re-rank"}
+      <span className="sr-only">: {place.name}</span>
+    </Link>
+  );
+
+  // No pin to go to: show the details, plus ways to act on it.
   if (!located) {
     return (
       <div data-place-id={place.id}>
         <div className={rowClass}>{content}</div>
-        <p className="px-3 pb-2 text-sm text-text-secondary">
-          Not on the map yet.{" "}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 text-sm text-text-secondary">
+          Not on the map yet.
           {editable && (
-            <Link
-              href={`/map/places/${place.id}/edit`}
-              scroll={false}
-              className="font-semibold text-primary underline underline-offset-2"
-            >
+            <Link href={`/map/places/${place.id}/edit`} scroll={false} className={linkClass}>
               Add a location<span className="sr-only"> for {place.name}</span>
             </Link>
           )}
-        </p>
+          {rankLink}
+          {editable && place.rank !== null && <RemoveFromRanking place={place} />}
+        </div>
       </div>
     );
   }
 
-  return (
+  const row = (
     <button
       type="button"
       data-place-id={place.id}
@@ -117,5 +125,13 @@ export const PlaceRow = memo(function PlaceRow({
     >
       {content}
     </button>
+  );
+
+  if (!rankLink) return row;
+  return (
+    <>
+      {row}
+      <p className="px-3 pt-1 pb-2 text-sm">{rankLink}</p>
+    </>
   );
 });
