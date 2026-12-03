@@ -128,7 +128,7 @@ export const PlaceRow = memo(function PlaceRow({
       onPointerLeave={(e) => e.pointerType === "mouse" && onHighlight(null)}
       onFocus={() => onHighlight(place.id)}
       onBlur={() => onHighlight(null)}
-      className={`${rowClass} scroll-mt-16 scroll-mb-12`}
+      className={`${rowClass} scroll-mt-40 scroll-mb-12`}
     >
       {content}
     </button>
