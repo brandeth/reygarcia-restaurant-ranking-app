@@ -2,20 +2,26 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useId, useRef, type ReactNode } from "react";
+import { Fragment, useId, useLayoutEffect, useRef, type ReactNode } from "react";
 
 type Props = {
   title: string;
   description?: ReactNode;
   /** Where closing (×, Escape) navigates to. */
   closeHref: string;
-  /** "side" for forms, "card" for a centred, focused moment (the comparison). */
-  variant?: "side" | "card";
+  /**
+   * "side" for forms, "detail" for a side sheet whose content brings its own
+   * heading, "card" for a centred, focused moment (the comparison).
+   */
+  variant?: "side" | "detail" | "card";
   children: ReactNode;
 };
 
+const SIDE = "fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-sheet sm:border-l";
+
 const VARIANTS = {
-  side: "fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-sheet sm:border-l",
+  side: SIDE,
+  detail: SIDE,
   card: "m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-xl overflow-y-auto rounded-xl border backdrop:backdrop-blur-md",
 };
 
@@ -41,17 +47,23 @@ function SheetDialog({ title, description, closeHref, variant = "side", children
   const titleId = useId();
   const descriptionId = useId();
 
-  useEffect(() => {
+  // Layout effect: opening moves focus to ×, so it has to happen before any
+  // content effect that puts focus somewhere better (the ranking question).
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!dialog.open) dialog.showModal();
     return () => {
       dialog.close();
-      // The opener may be gone (a popup button that did its job): land on the
-      // main region rather than dropping focus to the top of the page.
-      if (opener?.isConnected && opener !== document.body) opener.focus();
-      else document.querySelector<HTMLElement>("main")?.focus({ preventScroll: true });
+      opener?.focus();
+      // The opener may be gone, or about to go with the same update (the row of
+      // a deleted place): land on the main region rather than the top of the page.
+      window.setTimeout(() => {
+        if (document.activeElement === document.body) {
+          document.querySelector<HTMLElement>("main")?.focus({ preventScroll: true });
+        }
+      });
     };
   }, []);
 
@@ -71,11 +83,11 @@ function SheetDialog({ title, description, closeHref, variant = "side", children
         className={
           variant === "card"
             ? "flex items-center justify-between gap-4 px-4 pt-2 sm:px-6 sm:pt-4"
-            : "flex items-start justify-between gap-4 px-6 pt-6 pb-4"
+            : `flex justify-between gap-4 px-6 ${variant === "detail" ? "items-center pt-4 pb-2" : "items-start pt-6 pb-4"}`
         }
       >
         <div>
-          <h2 id={titleId} className={variant === "card" ? "font-body text-sm font-semibold" : "text-xl"}>
+          <h2 id={titleId} className={variant === "side" ? "text-xl" : "font-body text-sm font-semibold"}>
             {title}
           </h2>
           {description && (

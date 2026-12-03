@@ -14,13 +14,14 @@ type Props = {
   place?: Place;
   fallbackCenter: LatLng;
   submitLabel: string;
+  cancelHref?: string;
   /** Extra footer content, e.g. the delete button on edit. */
   footerStart?: React.ReactNode;
 };
 
 const initialState: PlaceFormState = {};
 
-export function PlaceForm({ action, place, fallbackCenter, submitLabel, footerStart }: Props) {
+export function PlaceForm({ action, place, fallbackCenter, submitLabel, cancelHref = "/map", footerStart }: Props) {
   const [state, formAction, pending] = useActionState(action, initialState);
   const [status, setStatus] = useState<PlaceStatus>(place?.status ?? "want");
   const [price, setPrice] = useState<string>(place?.priceLevel ? String(place.priceLevel) : "");
@@ -213,7 +214,8 @@ export function PlaceForm({ action, place, fallbackCenter, submitLabel, footerSt
         {footerStart}
         <div className="ml-auto flex items-center gap-3">
           <Link
-            href="/map"
+            href={cancelHref}
+            scroll={false}
             className="inline-flex h-11 items-center rounded-full px-4 text-sm font-semibold text-text-primary hover:bg-bg-tertiary"
           >
             Cancel

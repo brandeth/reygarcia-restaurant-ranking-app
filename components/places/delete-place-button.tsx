@@ -1,11 +1,13 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { deletePlace } from "@/lib/places/actions";
 
 /** Delete with an explicit confirmation (a nested modal alert dialog). */
 export function DeletePlaceButton({ id, name }: { id: string; name: string }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
 
@@ -24,14 +26,14 @@ export function DeletePlaceButton({ id, name }: { id: string; name: string }) {
       <dialog
         ref={ref}
         role="alertdialog"
-        aria-labelledby="delete-title"
-        aria-describedby="delete-description"
+        aria-labelledby={titleId}
+        aria-describedby={descriptionId}
         className="m-auto w-[min(26rem,calc(100%-2rem))] rounded-xl border border-border bg-surface p-6 text-text-secondary shadow-lg backdrop:bg-black/40"
       >
-        <h3 id="delete-title" className="mb-2 text-xl">
+        <h3 id={titleId} className="mb-2 text-xl">
           Delete {name}?
         </h3>
-        <p id="delete-description" className="mb-5 text-sm">
+        <p id={descriptionId} className="mb-5 text-sm">
           It will be removed from your map and your ranking, along with its comparisons. This
           can&apos;t be undone.
         </p>

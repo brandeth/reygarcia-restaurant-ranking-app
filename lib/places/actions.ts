@@ -51,6 +51,7 @@ export async function createPlace(
 
 export async function updatePlace(
   id: string,
+  backToDetails: boolean,
   _prev: PlaceFormState,
   formData: FormData,
 ): Promise<PlaceFormState> {
@@ -82,7 +83,10 @@ export async function updatePlace(
   if (error) return { error: "We couldn't save your changes. Please try again." };
   if (!updated?.length) return { error: "That place doesn't exist any more." };
 
-  done(before?.status === "want" && data.status === "been" ? rankPath(id) : "/map");
+  if (before?.status === "want" && data.status === "been") {
+    done(`${rankPath(id)}${backToDetails ? "?from=details" : ""}`);
+  }
+  done(backToDetails ? `/map/places/${id}` : "/map");
 }
 
 /** Quick "I've been" from the map: want → been. The caller then opens the ranking flow. */
@@ -98,6 +102,22 @@ export async function markAsBeen(id: string): Promise<{ error?: string }> {
   if (error) return { error: "We couldn't update this place. Please try again." };
   revalidatePath("/map", "layout");
   return {};
+}
+
+/** been → want: leaves the ranking first, and visit details no longer apply. */
+export async function moveToWant(id: string): Promise<{ error?: string }> {
+  if (!UUID_PATTERN.test(id)) return { error: "That place doesn't exist." };
+  const { user, supabase } = await authorizedClient();
+  const { error: unrankError } = await supabase.rpc("unrank_place", { p_place_id: id });
+  if (unrankError) return { error: "We couldn't update this place. Please try again." };
+  const { error } = await supabase
+    .from("places")
+    .update({ status: "want", visits: 0, visited_on: null })
+    .eq("id", id)
+    .eq("user_id", user.id);
+  // Refresh either way: it may already have left the ranking.
+  revalidatePath("/map", "layout");
+  return error ? { error: "We couldn't update this place. Please try again." } : {};
 }
 
 export async function deletePlace(id: string): Promise<{ error?: string }> {

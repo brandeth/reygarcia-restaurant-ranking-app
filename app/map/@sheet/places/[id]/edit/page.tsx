@@ -12,18 +12,23 @@ import { sampleDataset } from "@/lib/places/sample-data";
 
 export const metadata: Metadata = { title: "Edit place" };
 
-export default function EditPlaceSheet({ params }: PageProps<"/map/places/[id]/edit">) {
+export default function EditPlaceSheet({ params, searchParams }: PageProps<"/map/places/[id]/edit">) {
   return (
     <Sheet title="Edit place" closeHref="/map">
       <Suspense fallback={<PlaceFormSkeleton />}>
-        <EditPlaceForm params={params} />
+        <EditPlaceForm params={params} searchParams={searchParams} />
       </Suspense>
     </Sheet>
   );
 }
 
-async function EditPlaceForm({ params }: { params: PageProps<"/map/places/[id]/edit">["params"] }) {
+async function EditPlaceForm({
+  params,
+  searchParams,
+}: Pick<PageProps<"/map/places/[id]/edit">, "params" | "searchParams">) {
   const { id } = await params;
+  // Opened from the detail sheet: Cancel and Save go back there.
+  const fromDetails = (await searchParams).from === "details";
   const place = await getMyPlace(id);
 
   if (!place) {
@@ -40,10 +45,11 @@ async function EditPlaceForm({ params }: { params: PageProps<"/map/places/[id]/e
   const places = await getMyPlaces();
   return (
     <PlaceForm
-      action={updatePlace.bind(null, place.id)}
+      action={updatePlace.bind(null, place.id, fromDetails)}
       place={place}
       fallbackCenter={centerOf(places, sampleDataset.meta.center)}
       submitLabel="Save changes"
+      cancelHref={fromDetails ? `/map/places/${place.id}` : "/map"}
       footerStart={<DeletePlaceButton id={place.id} name={place.name} />}
     />
   );
