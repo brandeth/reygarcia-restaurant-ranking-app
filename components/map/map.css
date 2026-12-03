@@ -100,8 +100,58 @@
   outline-offset: 2px;
 }
 
+/* ---- Clusters ------------------------------------------------
+   Centred where a pin's head would be, so the two never overlap. */
+
+.tm-cluster {
+  position: absolute;
+  top: 0;
+  left: 3px;
+  width: 38px;
+  height: 38px;
+  padding: 5px;
+  border-radius: 50%;
+  background: conic-gradient(var(--color-primary) var(--been), var(--color-highlight) 0);
+  box-shadow:
+    0 0 0 2px var(--color-surface),
+    var(--shadow-md);
+  transition: transform 150ms ease;
+}
+
+.tm-cluster__count {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tm-pin-box:hover .tm-cluster,
+.tm-pin-box:focus-visible .tm-cluster {
+  transform: scale(1.08);
+}
+
+.tm-pin-box--active .tm-cluster {
+  transform: scale(1.15);
+  box-shadow:
+    0 0 0 2px var(--color-text-primary),
+    var(--shadow-md);
+}
+
+.tm-pin-box:focus-visible .tm-cluster {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 3px;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .tm-pin {
+  .tm-pin,
+  .tm-cluster {
     transition: none;
   }
 }

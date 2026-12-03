@@ -195,6 +195,7 @@ export function PlaceExplorer({
           request={mapRequest}
           onSelect={selectFromMap}
           onDeselect={deselect}
+          onChoose={selectFromList}
           onHighlight={setHighlightedId}
         />
         <MapLegend />
