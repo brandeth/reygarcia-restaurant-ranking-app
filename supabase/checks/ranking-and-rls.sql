@@ -67,6 +67,19 @@ begin
   select count(*) into n from comparisons;
   raise notice '% delete closes gap and cascades comparisons: % | comparisons=%', case when order_txt = 'P2#1' and n = 1 then 'PASS' else 'FAIL' end, order_txt, n;
 
+  -- Several ranked places deleted in one statement (P2 is #1 here).
+  insert into places (name, status) values ('M1','been'), ('M2','been'), ('M3','been'), ('M4','been');
+  perform set_place_rank((select id from places where name = 'M1'), 1);
+  perform set_place_rank((select id from places where name = 'M2'), 2);
+  perform set_place_rank((select id from places where name = 'M3'), 3);
+  perform set_place_rank((select id from places where name = 'M4'), 5);
+  delete from places where name in ('M1', 'M2', 'M3');
+  set constraints all immediate;
+  set constraints all deferred;
+  select string_agg(name || '#' || rank, ' ' order by rank) into order_txt from places where rank is not null;
+  raise notice '% multi-row delete keeps ranks contiguous: %', case when order_txt = 'P2#1 M4#2' then 'PASS' else 'FAIL' end, order_txt;
+  delete from places where name = 'M4';
+
   perform set_config('request.jwt.claims', ub, true);
   select count(*) into n from places;
   raise notice '% user B sees none of user A places (%)', case when n = 0 then 'PASS' else 'FAIL' end, n;

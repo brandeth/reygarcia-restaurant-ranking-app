@@ -37,13 +37,18 @@ These are the product and design choices I made where the spec left room for int
 
 ### The Ranking Experience
 
-**The problem I was solving:**
-<!-- Turning "which was better, A or B?" into a trustworthy ordered list without asking too many questions. -->
+**The problem I was solving:** turning "which was better, A or B?" into an ordered list I trust, without asking so many questions that ranking becomes a chore.
 
 **My approach:**
-<!-- Which algorithm (binary insertion, Elo, buckets-then-rank, something of your own)? How many comparisons per place? How is a rank displayed (#7, a score, a tier)? How does re-ranking work? Did you store raw comparisons, resolved positions, or both? -->
 
-**Why I chose this approach:**
+- **Binary insertion:** each place is compared with the middle of the list, then the middle of the remaining half. That is at most 4 questions for 14 ranked places and 6 for 40.
+- **Shown as a position** (#1 to #n), not a score. Ranks are hidden while choosing, so a number can't sway the answer.
+- **Too close to call** puts the place directly below the one it tied with and ends the questions.
+- **Second thoughts:** undo the last answer, re-rank one place without touching the order of the rest, or take a place out of the ranking and keep it on the map.
+- **Fatigue:** the questions open right after "I've been", show "Question 2 of up to 4", work from the keyboard, and can be left and resumed.
+- **Both are stored:** every comparison, and each place's resulting position. The server replays the answers to work out the position, so the two can't disagree when they are saved.
+
+**Why I chose this approach:** it is the fewest questions that still compare places directly. I rejected a "loved it / fine / not for me" step first, because it brings back the absolute rating the app exists to avoid. The cost is that one wrong answer can misplace a place, which is why undo and re-ranking are always close by.
 
 **What I'd do differently:**
 
