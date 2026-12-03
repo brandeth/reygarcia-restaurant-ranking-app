@@ -1,6 +1,12 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
 
+/* Grove ships no ink for honey surfaces. --color-text-primary flips to near-white
+   in dark mode, which is unreadable on honey, so this stays dark in both. */
+:root {
+  --color-on-highlight: oklch(0.262 0.024 155);
+}
+
 /* Grove tokens exposed as Tailwind theme variables, so utilities like
    bg-surface, text-text-primary, rounded-xl and font-display work.
    Source: design-reference/starter/tailwind.css. */
@@ -23,6 +29,7 @@
   --color-on-primary: var(--color-on-primary);
   --color-highlight: var(--color-highlight);
   --color-highlight-strong: var(--color-highlight-strong);
+  --color-on-highlight: var(--color-on-highlight);
   --color-positive: var(--color-positive);
   --color-danger: var(--color-danger);
 

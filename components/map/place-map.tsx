@@ -3,9 +3,9 @@
 import "leaflet/dist/leaflet.css";
 import "./map.css";
 
-import { Fragment, useEffect, useMemo, useRef } from "react";
+import { Fragment, memo, useEffect, useMemo, useRef } from "react";
 import { latLngBounds, type LatLngBoundsExpression, type Marker as LeafletMarker } from "leaflet";
-import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
+import { MapContainer, Marker, Popup, TileLayer, useMap, ZoomControl } from "react-leaflet";
 
 import { placeAccessibleName, priceLabel, priceSymbols } from "@/lib/places/format";
 import { hasLocation, type LatLng, type LocatedPlace, type Place } from "@/lib/places/types";
@@ -30,7 +30,18 @@ export type PlaceMapProps = {
   /** Show edit / "I've been" actions in popups (the signed-in map). */
   editable?: boolean;
   className?: string;
+  /** Linkage with the list. All optional: the map also works on its own. */
+  selectedId?: string | null;
+  highlightedId?: string | null;
+  /** Pan to this place and open its popup. A new object repeats the request. */
+  request?: { id: string } | null;
+  onSelect?: (id: string) => void;
+  onDeselect?: (id: string) => void;
+  onHighlight?: (id: string | null) => void;
 };
+
+/** Close enough to separate neighbours without losing the area around them. */
+const FOCUS_ZOOM = 15;
 
 export default function PlaceMap({
   places,
@@ -38,6 +49,12 @@ export default function PlaceMap({
   fallbackZoom,
   editable = false,
   className,
+  selectedId = null,
+  highlightedId = null,
+  request = null,
+  onSelect,
+  onDeselect,
+  onHighlight,
 }: PlaceMapProps) {
   const scheme = useColorScheme();
   const mapKey = useRemountOnReveal();
@@ -67,18 +84,46 @@ export default function PlaceMap({
         center={bounds ? undefined : [fallbackCenter.lat, fallbackCenter.lng]}
         zoom={bounds ? undefined : fallbackZoom}
         scrollWheelZoom
+        zoomControl={false}
       >
+        <ZoomControl position="bottomleft" />
         <TileLayer url={TILE_URL} attribution={ATTRIBUTION} maxZoom={19} />
 
         {located.map((place) => (
-          <PlaceMarker key={place.id} place={place} editable={editable} />
+          <PlaceMarker
+            key={place.id}
+            place={place}
+            editable={editable}
+            active={place.id === selectedId || place.id === highlightedId}
+            request={request?.id === place.id ? request : null}
+            onSelect={onSelect}
+            onDeselect={onDeselect}
+            onHighlight={onHighlight}
+          />
         ))}
       </MapContainer>
     </div>
   );
 }
 
-function PlaceMarker({ place, editable }: { place: LocatedPlace; editable: boolean }) {
+type PlaceMarkerProps = Pick<PlaceMapProps, "request" | "onSelect" | "onDeselect" | "onHighlight"> & {
+  place: LocatedPlace;
+  editable: boolean;
+  /** Selected, or its list row is hovered / focused. */
+  active: boolean;
+};
+
+// Memoised: hovering a row should touch one or two markers, not all of them.
+const PlaceMarker = memo(function PlaceMarker({
+  place,
+  editable,
+  active,
+  request,
+  onSelect,
+  onDeselect,
+  onHighlight,
+}: PlaceMarkerProps) {
+  const map = useMap();
   const markerRef = useRef<LeafletMarker>(null);
   const label = placeAccessibleName(place);
   // Rebuild the icon only when what it shows changes.
@@ -90,6 +135,68 @@ function PlaceMarker({ place, editable }: { place: LocatedPlace; editable: boole
     markerRef.current?.getElement()?.setAttribute("aria-label", label);
   }, [icon, label]);
 
+  useEffect(() => {
+    markerRef.current?.getElement()?.classList.toggle("tm-pin-box--active", active);
+  }, [icon, active]);
+
+  // Pin hover / focus → highlight the row. Mouse only: touch has no "leave".
+  useEffect(() => {
+    const el = markerRef.current?.getElement();
+    if (!el || !onHighlight) return;
+    const enter = (e: PointerEvent) => e.pointerType === "mouse" && onHighlight(place.id);
+    const leave = (e: PointerEvent) => e.pointerType === "mouse" && onHighlight(null);
+    const focus = () => onHighlight(place.id);
+    const blur = () => onHighlight(null);
+    el.addEventListener("pointerenter", enter);
+    el.addEventListener("pointerleave", leave);
+    el.addEventListener("focus", focus);
+    el.addEventListener("blur", blur);
+    return () => {
+      el.removeEventListener("pointerenter", enter);
+      el.removeEventListener("pointerleave", leave);
+      el.removeEventListener("focus", focus);
+      el.removeEventListener("blur", blur);
+    };
+  }, [icon, onHighlight, place.id]);
+
+  // Row → map: fly to the pin and open its popup.
+  const { lat, lng } = place;
+  useEffect(() => {
+    const marker = markerRef.current;
+    const popup = marker?.getPopup();
+    if (!request || !marker || !popup) return;
+
+    // The popup's own auto-pan would cancel the flight, so it waits for the end.
+    popup.options.autoPan = false;
+    const onArrive = () => {
+      popup.options.autoPan = true;
+      if (popup.isOpen()) popup.update();
+    };
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const zoom = Math.max(map.getZoom(), FOCUS_ZOOM);
+    // Aim above the pin so the popup has room over it.
+    const target = map.unproject(map.project([lat, lng], zoom).subtract([0, 60]), zoom);
+    if (reduceMotion) map.setView(target, zoom, { animate: false });
+    else map.flyTo(target, zoom, { duration: 0.6 });
+    map.once("moveend", onArrive);
+    marker.openPopup();
+    if (reduceMotion) onArrive();
+
+    return () => {
+      map.off("moveend", onArrive);
+      popup.options.autoPan = true;
+    };
+  }, [request, map, lat, lng]);
+
+  const eventHandlers = useMemo(
+    () => ({
+      // popupopen rather than click: it also covers opening with Enter.
+      popupopen: () => onSelect?.(place.id),
+      popupclose: () => onDeselect?.(place.id),
+    }),
+    [onSelect, onDeselect, place.id],
+  );
+
   return (
     <Marker
       ref={markerRef}
@@ -97,10 +204,8 @@ function PlaceMarker({ place, editable }: { place: LocatedPlace; editable: boole
       icon={icon}
       keyboard
       // Ranked pins sit above want-to-try; #1 above everything.
-      zIndexOffset={place.rank ? 1000 - place.rank : 0}
-      eventHandlers={{
-        add: (event) => event.target.getElement()?.setAttribute("aria-label", label),
-      }}
+      zIndexOffset={(active ? 5000 : 0) + (place.rank ? 1000 - place.rank : 0)}
+      eventHandlers={eventHandlers}
     >
       <Popup>
         <PlaceSummary place={place} />
@@ -108,7 +213,7 @@ function PlaceMarker({ place, editable }: { place: LocatedPlace; editable: boole
       </Popup>
     </Marker>
   );
-}
+});
 
 /** Joins the non-empty parts with " · " (optional fields may be blank). */
 function Dotted({ parts }: { parts: React.ReactNode[] }) {
@@ -134,7 +239,7 @@ function PlaceSummary({ place }: { place: Place }) {
       <p className="m-0! text-text-secondary">
         <Dotted parts={[place.cuisine, place.specialty]} />
       </p>
-      <p className="m-0! text-text-tertiary">
+      <p className="m-0! text-text-secondary">
         <Dotted
           parts={[
             place.area,
