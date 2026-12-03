@@ -81,6 +81,9 @@ These are the product and design choices I made where the spec left room for int
 
 ### Other Design Choices
 
+- **Personal, not a community.** You see only your own places and ranking, because a position only means something against the other places you have eaten at. Other people get in only through a link you choose to share. There is no public feed or combined ranking, which also leaves trolls without an audience.
+- **One place to search and filter, driving both views.** Search and the Filters panel sit above the list, and the same matches show on the list and the map. Picking two cuisines or prices widens the results, because a place only has one of each. Picking two tags narrows them. Search ignores accents and punctuation, so "cafe" finds "Café".
+- **Filtering never renumbers the ranking.** Your #9 is still #9 when only Soho is showing. If the matches are all in the other list, the empty list says so and takes you there.
 - **Place details are a side sheet with their own URL**, so the map and list stay in place behind them. Rank or status comes straight after the name, followed by one obvious next step ("I've been", "Rank it" or "Re-rank"). Taking a place out of the ranking or back to want to try asks once, in place.
 - **Choosing a row still moves the map**, rather than opening details. Details are one step further, from the popup or the selected row.
 - **Photos are optional and private.** They are shrunk in the browser, which also removes location data, and only their owner can load them. In the details they sit below the name, rank and main action. In the list a photo replaces the cuisine initial, which stays as the fallback.

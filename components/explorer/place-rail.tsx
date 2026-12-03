@@ -1,13 +1,18 @@
 "use client";
 
-import { useId, useMemo, useRef, type KeyboardEvent } from "react";
+import { useId, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
 
 import { arrangePlaces, RANKED_SORTS, WANT_SORTS, type SortKey } from "@/lib/places/sort";
 import type { Place, PlaceStatus } from "@/lib/places/types";
 import { PlaceRow } from "./place-row";
 
 type Props = {
+  /** The places that match the filters. */
   places: Place[];
+  allPlaces: Place[];
+  filterBar: ReactNode;
+  filtersOpen: boolean;
+  onClearFilters: () => void;
   /** Shown as a chip when the map is about one city (the guest sample). */
   city?: string;
   tab: PlaceStatus;
@@ -25,6 +30,10 @@ const TABS: PlaceStatus[] = ["been", "want"];
 
 export function PlaceRail({
   places,
+  allPlaces,
+  filterBar,
+  filtersOpen,
+  onClearFilters,
   city,
   tab,
   onTabChange,
@@ -75,15 +84,19 @@ export function PlaceRail({
               {city}
             </span>
           )}
-          {places.length} {places.length === 1 ? "place" : "places"} · {rankedCount} ranked
+          {allPlaces.length} {allPlaces.length === 1 ? "place" : "places"} ·{" "}
+          {allPlaces.filter((p) => p.rank !== null).length} ranked
         </p>
-        <h2 className="text-xl sm:text-2xl">Your top tables</h2>
+        {/* Phones need the room for search and the list itself. */}
+        <h2 className="text-2xl max-sm:sr-only">Your top tables</h2>
         <p className="hidden text-sm sm:block">
           Ranked head-to-head, so your #3 really is better than your #4. No five-star mush.
         </p>
       </div>
 
-      <div className="sticky top-0 z-10 mb-2 bg-surface px-4 sm:px-6">
+      {/* Open, the choices scroll with the page instead of inside a small box. */}
+      <div className={`z-10 mb-2 bg-surface px-4 sm:px-6 ${filtersOpen ? "" : "sticky top-0"}`}>
+        {filterBar}
         <div className="flex items-center justify-between gap-3 border-b border-border">
           <div role="tablist" aria-label="Your places" onKeyDown={onTabKeyDown} className="flex shrink-0 gap-4">
             {TABS.map((t) => (
@@ -135,7 +148,23 @@ export function PlaceRail({
         aria-labelledby={`${baseId}-tab-${tab}`}
         className="px-2 pb-6 sm:px-3"
       >
-        {groups.length === 0 && (
+        {groups.length === 0 && allPlaces.some((p) => p.status === tab) && (
+          <NoMatches
+            otherCount={places.length}
+            otherLabel={labels[tab === "been" ? "want" : "been"].label}
+            // Both buttons disappear, so focus moves to the tab now showing.
+            onShowOther={() => {
+              const other = tab === "been" ? "want" : "been";
+              onTabChange(other);
+              tabRefs.current[other]?.focus();
+            }}
+            onClear={() => {
+              onClearFilters();
+              tabRefs.current[tab]?.focus();
+            }}
+          />
+        )}
+        {groups.length === 0 && !allPlaces.some((p) => p.status === tab) && (
           <p className="px-3 py-4 text-sm">
             {tab === "been"
               ? "Nothing here yet. Places you've been to show up here, ready to rank."
@@ -169,5 +198,38 @@ export function PlaceRail({
         })}
       </div>
     </>
+  );
+}
+
+/** The filters hide everything in this tab: say so, and offer the ways out. */
+function NoMatches({
+  otherCount,
+  otherLabel,
+  onShowOther,
+  onClear,
+}: {
+  otherCount: number;
+  otherLabel: string;
+  onShowOther: () => void;
+  onClear: () => void;
+}) {
+  const button =
+    "h-11 rounded-full border border-border-strong px-4 text-sm font-semibold text-text-primary hover:bg-bg-tertiary";
+  return (
+    <div className="grid justify-items-start gap-3 px-3 py-4">
+      <p className="text-sm">
+        {otherCount > 0 ? "No matches in this list." : "No places match your search and filters."}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {otherCount > 0 && (
+          <button type="button" onClick={onShowOther} className={button}>
+            See {otherCount} in {otherLabel}
+          </button>
+        )}
+        <button type="button" onClick={onClear} className={button}>
+          Clear search and filters
+        </button>
+      </div>
+    </div>
   );
 }

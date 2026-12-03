@@ -4,8 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } 
 
 import { LazyPlaceMap } from "@/components/map/lazy-place-map";
 import { MapLegend } from "@/components/map/map-legend";
+import { filterPlaces, NO_FILTERS, type PlaceFilters } from "@/lib/places/filter";
 import type { SortKey } from "@/lib/places/sort";
 import type { LatLng, Place, PlaceStatus } from "@/lib/places/types";
+import { FilterBar } from "./filter-bar";
 import { PlaceRail } from "./place-rail";
 
 type Props = {
@@ -38,9 +40,20 @@ export function PlaceExplorer({
   const [mapRequest, setMapRequest] = useState<{ id: string } | null>(null);
   const [scrollRequest, setScrollRequest] = useState<{ id: string } | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const [filters, setFilters] = useState<PlaceFilters>(NO_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
 
-  const placesById = useMemo(() => new Map(places.map((p) => [p.id, p])), [places]);
+  // The one filtered list: both lenses get exactly this.
+  const visible = useMemo(() => filterPlaces(places, filters), [places, filters]);
+  const placesById = useMemo(() => new Map(visible.map((p) => [p.id, p])), [visible]);
+
+  // Filtered out (or deleted): forget it, or clearing the filters later would
+  // fly the map back to it.
+  if (selectedId && !placesById.has(selectedId)) {
+    setSelectedId(null);
+    setMapRequest(null);
+  }
   const selected = selectedId ? placesById.get(selectedId) : undefined;
 
   // "I've been" moves the selected place to the other tab: follow it there.
@@ -95,6 +108,23 @@ export function PlaceExplorer({
     scrollerRef.current?.scrollTo({ top: 0 });
   }, []);
 
+  const changeFilters = useCallback(
+    (next: PlaceFilters) => {
+      setFilters(next);
+      if (next.status && next.status !== filters.status) setTab(next.status);
+      // While the panel is open, stay where the choices are.
+      if (!filtersOpen) scrollerRef.current?.scrollTo({ top: 0 });
+    },
+    [filters.status, filtersOpen],
+  );
+
+  const changeFiltersOpen = useCallback((open: boolean) => {
+    setFiltersOpen(open);
+    // On phones the peeking sheet is too short for the choices.
+    if (open) setExpanded(true);
+    scrollerRef.current?.scrollTo({ top: 0 });
+  }, []);
+
   const changeSort = useCallback((which: PlaceStatus, sort: SortKey) => {
     setSorts((current) => ({ ...current, [which]: sort }));
   }, []);
@@ -114,9 +144,23 @@ export function PlaceExplorer({
         }`}
       >
         <SheetHandle expanded={expanded} onChange={setExpanded} />
-        <div ref={scrollerRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div ref={scrollerRef} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <PlaceRail
-            places={places}
+            places={visible}
+            allPlaces={places}
+            filterBar={
+              <FilterBar
+                places={places}
+                shown={visible.length}
+                filters={filters}
+                onChange={changeFilters}
+                open={filtersOpen}
+                onOpenChange={changeFiltersOpen}
+                onSearchFocus={() => setExpanded(true)}
+              />
+            }
+            filtersOpen={filtersOpen}
+            onClearFilters={() => changeFilters(NO_FILTERS)}
             city={city}
             tab={tab}
             onTabChange={changeTab}
@@ -140,7 +184,8 @@ export function PlaceExplorer({
         className="absolute inset-x-0 top-0 bottom-[calc(45%-1.25rem)] isolate sm:relative sm:inset-auto sm:min-w-0 sm:flex-1"
       >
         <LazyPlaceMap
-          places={places}
+          places={visible}
+          fitKey={filters}
           fallbackCenter={fallbackCenter}
           fallbackZoom={fallbackZoom}
           editable={editable}
