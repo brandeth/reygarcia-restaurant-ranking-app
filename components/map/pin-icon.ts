@@ -37,3 +37,15 @@ export function placePinIcon(place: Place): DivIcon {
     popupAnchor: POPUP_ANCHOR,
   });
 }
+
+/** A count inside a ring that shows the been / want-to-try split. */
+export function clusterIcon(been: number, want: number): DivIcon {
+  const share = Math.round((been / (been + want)) * 100);
+  return divIcon({
+    className: "tm-pin-box",
+    html: `<span class="tm-cluster" style="--been:${share}%" aria-hidden="true"><span class="tm-cluster__count">${been + want}</span></span>`,
+    iconSize: ICON_SIZE,
+    iconAnchor: ICON_ANCHOR,
+    popupAnchor: POPUP_ANCHOR,
+  });
+}

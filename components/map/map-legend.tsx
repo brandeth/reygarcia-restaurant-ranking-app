@@ -23,6 +23,15 @@ export function MapLegend() {
         </span>
         Want to try
       </li>
+      <li className="flex items-center gap-2">
+        <span
+          aria-hidden="true"
+          className="grid size-5 place-items-center rounded-full bg-[conic-gradient(var(--color-primary)_50%,var(--color-highlight)_0)] p-0.75"
+        >
+          <span className="size-full rounded-full bg-surface" />
+        </span>
+        Several places
+      </li>
     </ul>
   );
 }
