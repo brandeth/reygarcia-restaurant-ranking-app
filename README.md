@@ -83,6 +83,7 @@ These are the product and design choices I made where the spec left room for int
 
 - **Place details are a side sheet with their own URL**, so the map and list stay in place behind them. Rank or status comes straight after the name, followed by one obvious next step ("I've been", "Rank it" or "Re-rank"). Taking a place out of the ranking or back to want to try asks once, in place.
 - **Choosing a row still moves the map**, rather than opening details. Details are one step further, from the popup or the selected row.
+- **Photos are optional and private.** They are shrunk in the browser, which also removes location data, and only their owner can load them. In the details they sit below the name, rank and main action. In the list a photo replaces the cuisine initial, which stays as the fallback.
 - **The small map in the details is a still picture**, so it can't trap scrolling on a phone.
 
 <!-- Document any other significant design decisions: the pin system, the detail sheet, cuisine avatars, the landing page approach, empty states, etc. -->

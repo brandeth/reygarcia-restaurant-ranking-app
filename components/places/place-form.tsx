@@ -7,7 +7,9 @@ import { ChoiceGroup, Field, SelectField, TextAreaField } from "@/components/ui/
 import type { PlaceFormState } from "@/lib/places/actions";
 import { CUISINE_GROUPS, CUISINE_SUGGESTIONS, PRICE_OPTIONS } from "@/lib/places/options";
 import type { LatLng, Place, PlaceStatus } from "@/lib/places/types";
+import { appendPhoto, type PhotoChange } from "@/lib/places/prepare-photo";
 import { LocationPicker } from "./location-picker";
+import { PhotoField } from "./photo-field";
 
 type Props = {
   action: (prev: PlaceFormState, formData: FormData) => Promise<PlaceFormState>;
@@ -26,6 +28,8 @@ export function PlaceForm({ action, place, fallbackCenter, submitLabel, cancelHr
   const [status, setStatus] = useState<PlaceStatus>(place?.status ?? "want");
   const [price, setPrice] = useState<string>(place?.priceLevel ? String(place.priceLevel) : "");
   const formRef = useRef<HTMLFormElement>(null);
+  const photoRef = useRef<PhotoChange>({ kind: "keep" });
+  const [photoPreparing, setPhotoPreparing] = useState(false);
   const errors = state.fieldErrors ?? {};
   const wasRanked = place?.status === "been" && place.rank !== null;
 
@@ -33,7 +37,10 @@ export function PlaceForm({ action, place, fallbackCenter, submitLabel, cancelHr
   // reset the form: a failed save must keep everything the user typed.
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Saving now would silently leave the new photo out.
+    if (photoPreparing) return;
     const formData = new FormData(event.currentTarget);
+    appendPhoto(formData, photoRef.current);
     startTransition(() => formAction(formData));
   }
 
@@ -54,7 +61,7 @@ export function PlaceForm({ action, place, fallbackCenter, submitLabel, cancelHr
 
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
-      <div className="grid flex-1 content-start gap-5 overflow-y-auto px-6 pb-6">
+      <div className="relative grid flex-1 content-start gap-5 overflow-y-auto px-6 pb-6">
         {state.error && (
           <p role="alert" tabIndex={-1} className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-text-primary">
             {state.error}
@@ -199,6 +206,15 @@ export function PlaceForm({ action, place, fallbackCenter, submitLabel, cancelHr
           error={errors.note}
         />
 
+        <PhotoField
+          current={place?.photo ?? null}
+          error={errors.photo}
+          onPreparing={setPhotoPreparing}
+          onChange={(change) => {
+            photoRef.current = change;
+          }}
+        />
+
         <Field
           name="website"
           label="Website"
@@ -223,9 +239,10 @@ export function PlaceForm({ action, place, fallbackCenter, submitLabel, cancelHr
           <button
             type="submit"
             disabled={pending}
-            className="h-11 rounded-full bg-primary px-6 font-semibold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-progress disabled:opacity-80"
+            aria-disabled={photoPreparing}
+            className="h-11 rounded-full bg-primary px-6 font-semibold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-progress disabled:opacity-80 aria-disabled:opacity-80"
           >
-            {pending ? "Saving…" : submitLabel}
+            {pending ? "Saving…" : photoPreparing ? "Preparing photo…" : submitLabel}
           </button>
         </div>
       </div>

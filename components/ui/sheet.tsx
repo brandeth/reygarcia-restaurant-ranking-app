@@ -73,6 +73,8 @@ function SheetDialog({ title, description, closeHref, variant = "side", children
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onCancel={(e) => {
+        // Closing a file picker without choosing also fires "cancel", and it bubbles.
+        if (e.target !== e.currentTarget) return;
         // Escape: navigate away instead of closing in place, so the URL matches.
         e.preventDefault();
         router.push(closeHref, { scroll: false });

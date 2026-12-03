@@ -42,6 +42,7 @@ export type Place = {
   visits: number;
   tags: string[];
   note: string;
+  /** URL of the photo (signed-in only); add "-thumb" for the small square. */
   photo: string | null;
   website: string | null;
   /** ISO date of the (latest) visit, for been places. */
