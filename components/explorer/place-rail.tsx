@@ -17,6 +17,7 @@ type Props = {
   onClearFilters: () => void;
   /** Shown as a chip when the map is about one city (the guest sample). */
   city?: string;
+  notice?: ReactNode;
   tab: PlaceStatus;
   onTabChange: (tab: PlaceStatus) => void;
   sorts: Record<PlaceStatus, SortKey>;
@@ -38,6 +39,7 @@ export function PlaceRail({
   collapsed,
   onClearFilters,
   city,
+  notice,
   tab,
   onTabChange,
   sorts,
@@ -95,6 +97,7 @@ export function PlaceRail({
         <p className="hidden text-sm sm:block">
           Ranked head-to-head, so your #3 really is better than your #4. No five-star mush.
         </p>
+        {notice}
       </div>
 
       {/* Open, the choices scroll with the page instead of inside a small box. */}

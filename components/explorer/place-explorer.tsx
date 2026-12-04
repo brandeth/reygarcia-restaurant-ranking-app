@@ -1,6 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 
 import { LazyPlaceMap } from "@/components/map/lazy-place-map";
 import { MapLegend } from "@/components/map/map-legend";
@@ -16,6 +25,8 @@ type Props = {
   fallbackCenter: LatLng;
   fallbackZoom: number;
   editable?: boolean;
+  /** A line under the rail's heading, e.g. guest mode's note. */
+  notice?: ReactNode;
 };
 
 const SWIPE_THRESHOLD = 24;
@@ -35,6 +46,7 @@ export function PlaceExplorer({
   fallbackCenter,
   fallbackZoom,
   editable = false,
+  notice,
 }: Props) {
   const [tab, setTab] = useState<PlaceStatus>("been");
   const [sorts, setSorts] = useState<Record<PlaceStatus, SortKey>>({ been: "rank", want: "recent" });
@@ -182,6 +194,7 @@ export function PlaceExplorer({
             collapsed={collapsed}
             onClearFilters={() => changeFilters(NO_FILTERS)}
             city={city}
+            notice={notice}
             tab={tab}
             onTabChange={changeTab}
             sorts={sorts}

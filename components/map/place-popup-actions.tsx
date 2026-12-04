@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { BeenButton } from "@/components/places/been-button";
+import { usePlaceActions } from "@/components/places/place-actions";
 import { RemoveFromRanking } from "@/components/ranking/remove-from-ranking";
 import type { Place } from "@/lib/places/types";
 
@@ -12,9 +13,10 @@ const filled =
 const outlined =
   "inline-flex h-9 pointer-coarse:h-11 items-center rounded-full border border-border-strong px-3 text-sm font-semibold text-text-primary! no-underline! hover:bg-bg-tertiary";
 
-/** Quick actions inside a pin's popup on the signed-in map. */
+/** Quick actions inside a pin's popup on an editable map. */
 export function PlacePopupActions({ place }: { place: Place }) {
-  const href = `/map/places/${place.id}`;
+  const { base } = usePlaceActions();
+  const href = `${base}/places/${place.id}`;
 
   return (
     <div className="mt-3 grid gap-2">

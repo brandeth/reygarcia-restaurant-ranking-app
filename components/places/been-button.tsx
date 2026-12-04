@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { markAsBeen } from "@/lib/places/actions";
+import { usePlaceActions } from "./place-actions";
 
 type Props = { placeId: string; rankHref: string; className: string };
 
@@ -12,6 +12,7 @@ export function BeenButton({ placeId, rankHref, className }: Props) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
   const router = useRouter();
+  const { markAsBeen } = usePlaceActions();
 
   return (
     <>

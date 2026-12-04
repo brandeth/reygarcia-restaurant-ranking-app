@@ -7,6 +7,62 @@
   --color-on-highlight: oklch(0.262 0.024 155);
 }
 
+/* The landing page's scenes: Grove's herb green as a sky over a London
+   street (restaurant shopfronts, the skyline behind), with map pins marking
+   the restaurants. By day the colours come from the light tokens; after dark
+   (the brand kit's "garden after dark") the sky goes deep green-black, the
+   windows light up and the honey pins glow. The haze they fade
+   through always follows the page background. The buttons get their own
+   pairs, so each stays visible on either sky. */
+.tm-scene {
+  --scene-sky-top: oklch(0.36 0.07 152);
+  --scene-sky: oklch(0.52 0.098 150); /* light --color-primary */
+  --scene-haze: color-mix(in oklch, var(--scene-sky) 28%, var(--color-bg-primary));
+  --scene-tree: oklch(0.3 0.06 152);
+  --scene-tree-light: oklch(0.44 0.086 150); /* light --color-primary-hover */
+  --scene-ink: oklch(0.988 0.012 150); /* light --color-on-primary */
+  --scene-glow: none;
+  --scene-window: color-mix(in oklch, var(--scene-sky) 65%, var(--scene-ink));
+  --scene-button: var(--color-on-highlight);
+  --scene-button-ink: var(--scene-ink);
+  --scene-button-alt: var(--scene-ink);
+  --scene-button-alt-ink: var(--color-on-highlight);
+  --scene-button-alt-ring: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tm-scene {
+    --scene-sky-top: oklch(0.16 0.016 155);
+    --scene-sky: oklch(0.3 0.055 152);
+    --scene-tree: oklch(0.13 0.02 155);
+    --scene-tree-light: oklch(0.21 0.038 152);
+    --scene-ink: oklch(0.95 0.012 145);
+    --scene-glow: drop-shadow(0 0 7px oklch(0.8 0.115 82 / 0.75));
+    --scene-window: oklch(0.8 0.115 82 / 0.85);
+    --scene-button: var(--color-primary);
+    --scene-button-ink: var(--color-on-primary);
+    --scene-button-alt: oklch(1 0 0 / 0.08);
+    --scene-button-alt-ink: var(--scene-ink);
+    --scene-button-alt-ring: oklch(0.95 0.012 145 / 0.4);
+  }
+}
+
+/* The same, for a manual dark theme (mirrors the block above). */
+:root[data-theme="dark"] .tm-scene {
+  --scene-sky-top: oklch(0.16 0.016 155);
+  --scene-sky: oklch(0.3 0.055 152);
+  --scene-tree: oklch(0.13 0.02 155);
+  --scene-tree-light: oklch(0.21 0.038 152);
+  --scene-ink: oklch(0.95 0.012 145);
+  --scene-glow: drop-shadow(0 0 7px oklch(0.8 0.115 82 / 0.75));
+  --scene-window: oklch(0.8 0.115 82 / 0.85);
+  --scene-button: var(--color-primary);
+  --scene-button-ink: var(--color-on-primary);
+  --scene-button-alt: oklch(1 0 0 / 0.08);
+  --scene-button-alt-ink: var(--scene-ink);
+  --scene-button-alt-ring: oklch(0.95 0.012 145 / 0.4);
+}
+
 /* Grove tokens exposed as Tailwind theme variables, so utilities like
    bg-surface, text-text-primary, rounded-xl and font-display work.
    Source: design-reference/starter/tailwind.css. */
@@ -93,6 +149,15 @@
     }
   }
 
+  /* The landing page's strip of places: two identical copies side by side, so
+     sliding by half loops without a seam. Set animation-duration for the speed. */
+  --animate-marquee: marquee 90s linear infinite;
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
   --container-rail: 25.75rem;
   --container-content: 72rem;
   --container-sheet: 30rem;
@@ -122,5 +187,76 @@
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+  }
+}
+
+/*
+ * The hero's parallax, driven by the page's scroll position: the street sinks
+ * slower than the page, behind the picture of the app. (The picture itself is
+ * never tilted or angled: the developer asked for it to stay flat.)
+ * Scroll-driven CSS animations run off the main thread and need no script.
+ * Browsers without scroll timelines, and anyone who asks for reduced motion,
+ * get the still page.
+ */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .tm-parallax-street {
+      animation: tm-street-sink linear both;
+      /* After the shorthand, which resets them. */
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+  }
+}
+
+@keyframes tm-street-sink {
+  to {
+    transform: translateY(12rem);
+  }
+}
+
+/*
+ * The hero's hand-over (components/landing/stacked-panels.tsx, which sets the
+ * --cover-* lengths and data-ready). The intro pins and fades at full size
+ * while the app picture rises over it slower than the scroll; the spacer adds
+ * the scroll length that takes, and the picture, pushed down by just as much
+ * by the end, covers it. Only with scroll timelines and without reduced motion.
+ */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .tm-cover[data-ready] > [data-panel]:first-child {
+      position: sticky;
+      top: var(--cover-top);
+      animation: tm-cover-fade linear both;
+      /* After the shorthand, which resets them. */
+      animation-timeline: scroll(root);
+      animation-range: var(--cover-start) var(--cover-end);
+    }
+    .tm-cover[data-ready] > [data-panel]:nth-child(2) {
+      position: relative;
+      z-index: 1;
+      animation: tm-cover-slow linear both;
+      animation-timeline: scroll(root);
+      animation-range: var(--cover-start) var(--cover-end);
+    }
+    .tm-cover[data-ready] > .tm-cover-spacer {
+      height: var(--cover-extra);
+    }
+  }
+}
+
+/* Holds most of its colour early, so the headline stays readable for a while, then fades out. */
+@keyframes tm-cover-fade {
+  60% {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes tm-cover-slow {
+  to {
+    transform: translateY(var(--cover-extra));
   }
 }

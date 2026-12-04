@@ -4,6 +4,7 @@ import Link from "next/link";
 import { memo } from "react";
 
 import { PlaceAvatar } from "@/components/places/place-avatar";
+import { usePlaceActions } from "@/components/places/place-actions";
 import { PriceMark } from "@/components/places/price-mark";
 import { RemoveFromRanking } from "@/components/ranking/remove-from-ranking";
 import { hasLocation, type Place } from "@/lib/places/types";
@@ -27,6 +28,7 @@ export const PlaceRow = memo(function PlaceRow({
   onSelect,
   onHighlight,
 }: Props) {
+  const { base } = usePlaceActions();
   const isTop = place.rank === 1;
   const located = hasLocation(place);
 
@@ -85,14 +87,14 @@ export const PlaceRow = memo(function PlaceRow({
   const linkClass = "inline-block font-semibold text-primary underline underline-offset-2 pointer-coarse:py-3";
   // Unplaced places say so here; pinned ones can also do this from the popup.
   const rankLink = editable && place.status === "been" && (place.rank === null || !located) && (
-    <Link href={`/map/places/${place.id}/rank`} scroll={false} className={linkClass}>
+    <Link href={`${base}/places/${place.id}/rank`} scroll={false} className={linkClass}>
       {place.rank === null ? "Rank it" : "Re-rank"}
       <span className="sr-only">: {place.name}</span>
     </Link>
   );
 
   const detailsLink = editable && (
-    <Link href={`/map/places/${place.id}`} scroll={false} className={linkClass}>
+    <Link href={`${base}/places/${place.id}`} scroll={false} className={linkClass}>
       Details<span className="sr-only"> of {place.name}</span>
     </Link>
   );
@@ -105,7 +107,7 @@ export const PlaceRow = memo(function PlaceRow({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 text-sm text-text-secondary">
           Not on the map yet.
           {editable && (
-            <Link href={`/map/places/${place.id}/edit`} scroll={false} className={linkClass}>
+            <Link href={`${base}/places/${place.id}/edit`} scroll={false} className={linkClass}>
               Add a location<span className="sr-only"> for {place.name}</span>
             </Link>
           )}

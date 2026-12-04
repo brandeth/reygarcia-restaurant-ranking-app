@@ -19,11 +19,21 @@ type Props = {
   cancelHref?: string;
   /** Extra footer content, e.g. the delete button on edit. */
   footerStart?: React.ReactNode;
+  /** Photos are stored for accounts only, so guests get a note instead. */
+  photos?: boolean;
 };
 
 const initialState: PlaceFormState = {};
 
-export function PlaceForm({ action, place, fallbackCenter, submitLabel, cancelHref = "/map", footerStart }: Props) {
+export function PlaceForm({
+  action,
+  place,
+  fallbackCenter,
+  submitLabel,
+  cancelHref = "/map",
+  footerStart,
+  photos = true,
+}: Props) {
   const [state, formAction, pending] = useActionState(action, initialState);
   const [status, setStatus] = useState<PlaceStatus>(place?.status ?? "want");
   const [price, setPrice] = useState<string>(place?.priceLevel ? String(place.priceLevel) : "");
@@ -206,14 +216,22 @@ export function PlaceForm({ action, place, fallbackCenter, submitLabel, cancelHr
           error={errors.note}
         />
 
-        <PhotoField
-          current={place?.photo ?? null}
-          error={errors.photo}
-          onPreparing={setPhotoPreparing}
-          onChange={(change) => {
-            photoRef.current = change;
-          }}
-        />
+        {photos ? (
+          <PhotoField
+            current={place?.photo ?? null}
+            error={errors.photo}
+            onPreparing={setPhotoPreparing}
+            onChange={(change) => {
+              photoRef.current = change;
+            }}
+          />
+        ) : (
+          <p className="text-sm">
+            <span className="font-semibold text-text-primary">Photo</span>
+            <br />
+            Photos need an account. Sign up to add your own.
+          </p>
+        )}
 
         <Field
           name="website"

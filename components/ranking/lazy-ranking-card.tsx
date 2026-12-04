@@ -16,14 +16,21 @@ export function LazyRankingCard(props: RankingCardProps) {
 
 export function RankingCardSkeleton() {
   return (
-    <div role="status" className="grid gap-5 px-4 pb-5 sm:px-6">
+    <div role="status" className="grid gap-6 px-4 pb-6 sm:px-6">
       <span className="sr-only">Loading your next question…</span>
-      <div aria-hidden="true" className="h-16 w-2/3 rounded-md bg-bg-secondary" />
-      <div aria-hidden="true" className="grid grid-cols-2 gap-3">
-        <div className="h-48 rounded-xl bg-bg-secondary" />
-        <div className="h-48 rounded-xl bg-bg-secondary" />
+      <div aria-hidden="true" className="grid justify-items-center gap-2">
+        <div className="h-3 w-32 rounded-full bg-bg-secondary" />
+        <div className="h-8 w-56 rounded-md bg-bg-secondary" />
+        <div className="h-1 w-40 rounded-full bg-bg-secondary" />
       </div>
-      <div aria-hidden="true" className="h-12 rounded-full bg-bg-secondary" />
+      <div aria-hidden="true" className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="h-52 rounded-xl bg-bg-secondary" />
+        <div className="h-52 rounded-xl bg-bg-secondary" />
+      </div>
+      <div aria-hidden="true" className="grid justify-items-center gap-2">
+        <div className="h-11 w-60 rounded-full bg-bg-secondary" />
+        <div className="h-6 w-24 rounded-full bg-bg-secondary" />
+      </div>
     </div>
   );
 }

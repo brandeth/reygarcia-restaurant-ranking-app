@@ -1,11 +1,12 @@
 "use client";
 
 import { TwoStepButton } from "@/components/ui/two-step-button";
-import { removeFromRanking } from "@/lib/places/actions";
+import { usePlaceActions } from "@/components/places/place-actions";
 import type { Place } from "@/lib/places/types";
 
 /** Two steps, because getting back in means answering the questions again. */
 export function RemoveFromRanking({ place }: { place: Place }) {
+  const { removeFromRanking } = usePlaceActions();
   return (
     <TwoStepButton
       label="Remove from ranking"
