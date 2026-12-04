@@ -10,6 +10,8 @@ import "./globals.css";
 const FONTSHARE_CSS = [
   "https://api.fontshare.com/v2/css?f[]=switzer@1&display=swap",
   "https://api.fontshare.com/v2/css?f[]=bespoke-serif@1&display=swap",
+  // The italic is its own variable font (@2). Only pages that use it download it.
+  "https://api.fontshare.com/v2/css?f[]=bespoke-serif@2&display=swap",
 ];
 
 export const metadata: Metadata = {

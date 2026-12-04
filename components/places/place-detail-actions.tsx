@@ -4,18 +4,19 @@ import Link from "next/link";
 
 import { RemoveFromRanking } from "@/components/ranking/remove-from-ranking";
 import { TwoStepButton } from "@/components/ui/two-step-button";
-import { moveToWant } from "@/lib/places/actions";
 import type { Place } from "@/lib/places/types";
 import { BeenButton } from "./been-button";
+import { usePlaceActions } from "./place-actions";
 
 const filled =
   "inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-6 font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-70";
 const outlined =
   "inline-flex h-11 w-full items-center justify-center rounded-full border border-border-strong px-6 font-semibold text-text-primary hover:bg-bg-tertiary";
 
-/** The signed-in actions: one obvious next step, then the quieter ways back. */
+/** One obvious next step, then the quieter ways back. */
 export function PlaceDetailActions({ place }: { place: Place }) {
-  const rankHref = `/map/places/${place.id}/rank?from=details`;
+  const { base, moveToWant } = usePlaceActions();
+  const rankHref = `${base}/places/${place.id}/rank?from=details`;
 
   if (place.status === "want") {
     return <BeenButton placeId={place.id} rankHref={rankHref} className={filled} />;

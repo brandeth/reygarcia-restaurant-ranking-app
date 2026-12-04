@@ -130,12 +130,12 @@ export default function RankingCard({ place, ranked, closeHref, onPlace }: Ranki
   if (decided) {
     const first = list.length === 0;
     return (
-      <div className="grid gap-4 px-6 pb-6">
-        <h3 ref={headingRef} tabIndex={-1} className="text-xl outline-none sm:text-2xl">
+      <div className="grid justify-items-center gap-4 px-6 pb-6 text-center">
+        <h3 ref={headingRef} tabIndex={-1} className="text-2xl outline-none sm:text-[1.75rem]">
           {first ? "Your first ranked place" : pending ? "Placing it…" : "Not saved yet"}
         </h3>
         {first && (
-          <p>
+          <p className="text-pretty">
             There&apos;s nothing to compare {subject.name} with yet, so it starts at #1. The next
             place you rank will have to beat it.
           </p>
@@ -145,7 +145,7 @@ export default function RankingCard({ place, ranked, closeHref, onPlace }: Ranki
             {error.message}
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2">
           {error?.stale ? (
             // A full reload picks up the current ranking.
             <button type="button" className={primaryButton} onClick={() => window.location.reload()}>
@@ -173,27 +173,29 @@ export default function RankingCard({ place, ranked, closeHref, onPlace }: Ranki
   const { question, maxQuestions } = step;
 
   return (
-    <div onKeyDown={onKeyDown} className="grid gap-5 px-4 pb-5 sm:px-6">
-      <div>
-        <h3 ref={headingRef} tabIndex={-1} className="text-xl outline-none sm:text-2xl">
-          Which was better?
-        </h3>
-        <p className="mt-1 text-sm">
+    // Centred and symmetrical, like the landing page's demo: the two places
+    // are the point, everything else frames them.
+    <div onKeyDown={onKeyDown} className="grid gap-6 px-4 pb-6 text-center sm:px-6">
+      <div className="grid justify-items-center gap-2">
+        <p className="text-xs font-semibold tracking-wide uppercase">
           Question {question} of {maxQuestions === question ? maxQuestions : `up to ${maxQuestions}`}
         </p>
-        <div aria-hidden="true" className="mt-3 flex gap-1.5">
+        <h3 ref={headingRef} tabIndex={-1} className="text-2xl outline-none sm:text-[1.75rem]">
+          Which was better?
+        </h3>
+        <div aria-hidden="true" className="flex w-40 gap-1">
           {Array.from({ length: maxQuestions }, (_, i) => (
             <span
               key={i}
-              className={`h-1.5 flex-1 rounded-full transition-colors ${i < question ? "bg-primary" : "bg-border"}`}
+              className={`h-1 flex-1 rounded-full transition-colors ${i < question ? "bg-primary" : "bg-border"}`}
             />
           ))}
         </div>
         {restored.outdated && answers.length === 0 && (
-          <p className="mt-3 text-sm">Your ranking changed since last time, so we&apos;ve started again.</p>
+          <p className="text-sm text-pretty">Your ranking changed since last time, so we&apos;ve started again.</p>
         )}
         {restored.answers.length > 0 && answers.length === restored.answers.length && (
-          <p className="mt-3 text-sm">Picking up where you left off.</p>
+          <p className="text-sm">Picking up where you left off.</p>
         )}
       </div>
 
@@ -201,28 +203,65 @@ export default function RankingCard({ place, ranked, closeHref, onPlace }: Ranki
         Question {question} of up to {maxQuestions}: {subject.name}, or {opponent.name}?
       </p>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Option place={subject} note={subject.rank === null ? "New to your ranking" : "Re-ranking"} shortcut="←" onChoose={() => answer("win")} />
+      <div className="relative grid grid-cols-2 gap-3 sm:gap-4">
+        <Option place={subject} note={subject.rank === null ? "New" : "Re-ranking"} shortcut="←" onChoose={() => answer("win")} />
         <Option place={opponent} shortcut="→" onChoose={() => answer("loss")} />
+        {/* Sits in the gap between the two, so the pair reads as a choice (from 640px; phones lack the room). */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-1/2 hidden size-9 -translate-1/2 place-items-center rounded-full border border-border-strong bg-surface text-xs font-semibold text-text-primary sm:grid"
+        >
+          or
+        </span>
       </div>
 
-      <button
-        type="button"
-        onClick={() => answer("tie")}
-        className="flex h-12 items-center justify-center gap-2 rounded-full border border-border-strong px-4 font-semibold text-text-primary transition-colors hover:bg-bg-tertiary"
-      >
-        Too close to call <Key>0</Key>
-      </button>
-
-      <div className="flex items-center justify-between gap-2">
-        <button type="button" onClick={undo} disabled={answers.length === 0} className={quietButton}>
-          Undo
-        </button>
-        <Link href={closeHref} scroll={false} className={quietButton}>
+      <div className="grid justify-items-center gap-1">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => answer("tie")}
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-border-strong px-5 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-tertiary"
+          >
+            Too close to call <Key>0</Key>
+          </button>
+          <button
+            type="button"
+            onClick={undo}
+            disabled={answers.length === 0}
+            className="inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-text-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:hover:bg-transparent"
+          >
+            <UndoIcon />
+            Undo
+          </button>
+        </div>
+        <Link
+          href={closeHref}
+          scroll={false}
+          className="inline-flex h-11 items-center rounded-full px-4 text-sm font-semibold text-text-secondary underline-offset-2 hover:text-text-primary hover:underline"
+        >
           {answers.length > 0 ? "Finish later" : subject.rank === null ? "Rank later" : `Keep at #${subject.rank}`}
         </Link>
       </div>
     </div>
+  );
+}
+
+function UndoIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+    </svg>
   );
 }
 
@@ -249,24 +288,31 @@ function Option({
   onChoose: () => void;
 }) {
   return (
+    // Rows: avatar, name, details, key hint. The name's row takes up any spare
+    // height, so a name that wraps doesn't knock one card's details out of
+    // line with the other's. The note sits on the top edge, outside the rows.
     <button
       type="button"
       onClick={onChoose}
-      className="flex min-h-48 min-w-0 flex-col items-center gap-2 rounded-xl border border-border-strong bg-bg-secondary p-3 text-center shadow-sm transition-[border-color,background-color,transform] hover:border-primary hover:bg-primary-subtle motion-safe:active:scale-[0.98] sm:p-4"
+      className="relative grid min-h-52 min-w-0 grid-rows-[auto_1fr_auto_auto] items-center justify-items-center gap-2 rounded-xl border border-border-strong bg-bg-secondary px-3 pt-6 pb-4 text-center shadow-sm transition-[border-color,background-color,transform] hover:border-primary hover:bg-primary-subtle motion-safe:active:scale-[0.98] sm:px-5"
     >
-      <PlaceAvatar place={place} />
+      <PlaceAvatar place={place} size="lg" />
       <span className="max-w-full font-display text-base leading-tight font-semibold wrap-break-word hyphens-auto text-text-primary sm:text-xl">
         {place.name}
         <span className="sr-only"> was better.</span>
       </span>
-      <span className="max-w-full text-sm wrap-break-word text-text-secondary">
-        {[place.cuisine, place.specialty].filter(Boolean).join(" · ")}
+      <span className="grid max-w-full gap-0.5 text-sm wrap-break-word text-text-secondary">
+        <span>{[place.cuisine, place.specialty].filter(Boolean).join(" · ")}</span>
+        {place.area && <span>{place.area}</span>}
       </span>
-      {place.area && <span className="text-sm text-text-secondary">{place.area}</span>}
-      <span className="mt-auto flex items-center gap-2 pt-1 text-xs font-semibold text-text-secondary">
-        {note}
-        <Key>{shortcut}</Key>
-      </span>
+      <Key>{shortcut}</Key>
+      {/* Last, so it's read after the name. */}
+      {note && (
+        <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full border border-border-strong bg-surface px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-text-primary">
+          <span className="sr-only">, </span>
+          {note}
+        </span>
+      )}
     </button>
   );
 }
@@ -290,10 +336,10 @@ function Placed({
   const neighbours = order.slice(start, start + 5);
 
   return (
-    <div className="grid gap-5 px-6 pb-6">
-      <div>
+    <div className="grid gap-6 px-4 pb-6 sm:px-6">
+      <div className="text-center">
         {/* Focused on arrival, so screen readers hear the result. */}
-        <h3 ref={headingRef} tabIndex={-1} className="text-xl outline-none sm:text-2xl">
+        <h3 ref={headingRef} tabIndex={-1} className="text-2xl outline-none sm:text-[1.75rem]">
           {place.name} is your #{rank}
         </h3>
         <p className="mt-1 text-sm">
@@ -321,7 +367,7 @@ function Placed({
           );
         })}
       </ol>
-      <div>
+      <div className="flex justify-center">
         <Link href={closeHref} scroll={false} className={primaryButton}>
           Done
         </Link>

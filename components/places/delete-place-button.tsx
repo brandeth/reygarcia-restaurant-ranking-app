@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, useTransition } from "react";
-import { deletePlace } from "@/lib/places/actions";
+import { usePlaceActions } from "./place-actions";
 
 /** Delete with an explicit confirmation (a nested modal alert dialog). */
 export function DeletePlaceButton({ id, name }: { id: string; name: string }) {
@@ -10,6 +10,7 @@ export function DeletePlaceButton({ id, name }: { id: string; name: string }) {
   const descriptionId = useId();
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
+  const { deletePlace } = usePlaceActions();
 
   return (
     <>
