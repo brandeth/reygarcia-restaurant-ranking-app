@@ -1,6 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { preconnect } from "react-dom";
+import { TILE_ORIGIN } from "./tile-origin";
 import type { PlaceMapProps } from "./place-map";
 
 /**
@@ -14,6 +16,9 @@ const PlaceMap = dynamic(() => import("./place-map"), {
 });
 
 export function LazyPlaceMap(props: PlaceMapProps) {
+  // Rendered on the server too, so the hint lands in the first HTML and the
+  // tile server's connection is open by the time Leaflet asks for tiles.
+  preconnect(TILE_ORIGIN);
   return <PlaceMap {...props} />;
 }
 

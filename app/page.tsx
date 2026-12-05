@@ -38,7 +38,7 @@ const marqueePlaces: MarqueePlace[] = [
 const inkButton =
   "inline-flex h-12 items-center justify-center rounded-full bg-(--scene-button) px-7 font-semibold text-(--scene-button-ink) shadow-sm transition-opacity hover:opacity-90";
 const paperButton =
-  "inline-flex h-12 items-center justify-center rounded-full bg-(--scene-button-alt) px-7 font-semibold text-(--scene-button-alt-ink) shadow-sm ring-1 ring-(--scene-button-alt-ring) transition-opacity ring-inset hover:opacity-90";
+  "inline-flex h-12 items-center justify-center rounded-full bg-(--scene-button-alt) px-7 font-semibold text-(--scene-button-alt-ink) shadow-sm ring-1 ring-(--scene-button-alt-ring) backdrop-blur-sm transition-opacity ring-inset hover:opacity-90";
 
 export default function Home() {
   return (
@@ -179,7 +179,12 @@ function Hero() {
           id="hero-title"
           className="text-[clamp(2.5rem,6vw,4.5rem)] leading-[1.02] font-semibold tracking-tight text-(--scene-ink)"
         >
-          Your <em className="font-medium">definitive</em> map of where to eat
+          {/* Phones break before "to eat", wider screens before "where to eat":
+              never a lone "eat" or a short last line. */}
+          Your <em className="font-medium">definitive</em> map of{" "}
+          <span className="sm:whitespace-nowrap">
+            where <span className="whitespace-nowrap">to eat</span>
+          </span>
         </h1>
         <p className="max-w-xl text-lg text-pretty">
           Pin every place you&apos;ve eaten and every place you want to try.
@@ -234,7 +239,8 @@ function Features() {
           id="features-title"
           className="text-[clamp(2rem,4vw,3rem)] leading-tight"
         >
-          One map, one honest list
+          {/* Kept together, so a narrow screen breaks at the comma, not before "list". */}
+          One map, <span className="whitespace-nowrap">one honest list</span>
         </h2>
         <p className="mx-auto max-w-xl text-lg">
           Where you&apos;ve been and where you&apos;re going, side by side, in
@@ -365,13 +371,14 @@ function Why() {
       aria-labelledby="why-title"
       className="mx-auto grid w-full max-w-page scroll-mt-6 gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16 lg:py-24"
     >
-      <div className="grid content-start justify-items-start gap-5">
+      {/* Centred while it sits above the reasons, like the other section intros; beside them from lg. */}
+      <div className="grid content-start justify-items-center gap-5 text-center lg:justify-items-start lg:text-left">
         <Eyebrow className="">Why rank</Eyebrow>
         <h2
           id="why-title"
           className="text-[clamp(2rem,4vw,3rem)] leading-tight"
         >
-          Why compare instead of rate?
+          Why compare <span className="whitespace-nowrap">instead of rate?</span>
         </h2>
         <p className="max-w-md text-lg">
           Star ratings are useless for the one question that matters: where

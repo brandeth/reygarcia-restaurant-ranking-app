@@ -200,12 +200,13 @@ export default function RankingCard({ place, ranked, closeHref, onPlace }: Ranki
       </div>
 
       <p aria-live="polite" className="sr-only">
-        Question {question} of up to {maxQuestions}: {subject.name}, or {opponent.name}?
+        Question {question} of {maxQuestions === question ? maxQuestions : `up to ${maxQuestions}`}:{" "}
+        {subject.name}, or {opponent.name}?
       </p>
 
       <div className="relative grid grid-cols-2 gap-3 sm:gap-4">
-        <Option place={subject} note={subject.rank === null ? "New" : "Re-ranking"} shortcut="←" onChoose={() => answer("win")} />
-        <Option place={opponent} shortcut="→" onChoose={() => answer("loss")} />
+        <Option place={subject} note={subject.rank === null ? "New" : "Re-ranking"} shortcut="←" keys="ArrowLeft 1" onChoose={() => answer("win")} />
+        <Option place={opponent} shortcut="→" keys="ArrowRight 2" onChoose={() => answer("loss")} />
         {/* Sits in the gap between the two, so the pair reads as a choice (from 640px; phones lack the room). */}
         <span
           aria-hidden="true"
@@ -220,6 +221,7 @@ export default function RankingCard({ place, ranked, closeHref, onPlace }: Ranki
           <button
             type="button"
             onClick={() => answer("tie")}
+            aria-keyshortcuts="0"
             className="inline-flex h-11 items-center gap-2 rounded-full border border-border-strong px-5 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-tertiary"
           >
             Too close to call <Key>0</Key>
@@ -227,6 +229,7 @@ export default function RankingCard({ place, ranked, closeHref, onPlace }: Ranki
           <button
             type="button"
             onClick={undo}
+            aria-keyshortcuts="Backspace"
             disabled={answers.length === 0}
             className="inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-text-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:hover:bg-transparent"
           >
@@ -280,11 +283,15 @@ function Option({
   place,
   note,
   shortcut,
+  keys,
   onChoose,
 }: {
   place: Place;
   note?: string;
+  /** The key hint shown to mouse users. */
   shortcut: string;
+  /** The same keys for assistive tech, which can't see the (aria-hidden) hint. */
+  keys: string;
   onChoose: () => void;
 }) {
   return (
@@ -294,6 +301,7 @@ function Option({
     <button
       type="button"
       onClick={onChoose}
+      aria-keyshortcuts={keys}
       className="relative grid min-h-52 min-w-0 grid-rows-[auto_1fr_auto_auto] items-center justify-items-center gap-2 rounded-xl border border-border-strong bg-bg-secondary px-3 pt-6 pb-4 text-center shadow-sm transition-[border-color,background-color,transform] hover:border-primary hover:bg-primary-subtle motion-safe:active:scale-[0.98] sm:px-5"
     >
       <PlaceAvatar place={place} size="lg" />
