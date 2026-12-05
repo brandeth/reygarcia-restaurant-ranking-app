@@ -157,13 +157,21 @@ export function LandingDuel({ subject, ranked }: Props) {
 
       <div className="relative grid grid-cols-2 gap-3 sm:gap-4">
         {[
-          { place: subject, result: "win" as const, key: "←", ref: firstChoiceRef },
-          { place: opponent!, result: "loss" as const, key: "→", ref: undefined },
-        ].map(({ place, result, key, ref }) => (
-          <button key={result} ref={ref} type="button" onClick={() => answer(result)} className={choiceClass}>
+          { place: subject, result: "win" as const, key: "←", keys: "ArrowLeft 1", ref: firstChoiceRef },
+          { place: opponent!, result: "loss" as const, key: "→", keys: "ArrowRight 2", ref: undefined },
+        ].map(({ place, result, key, keys, ref }) => (
+          <button
+            key={result}
+            ref={ref}
+            type="button"
+            onClick={() => answer(result)}
+            aria-keyshortcuts={keys}
+            className={choiceClass}
+          >
             <PlaceAvatar place={place} size="lg" />
             <span className="font-display text-lg leading-tight font-semibold text-text-primary sm:text-xl">
               {place.name}
+              <span className="sr-only"> was better.</span>
             </span>
             <span className="text-sm">
               {place.cuisine} · {place.area}
@@ -189,6 +197,7 @@ export function LandingDuel({ subject, ranked }: Props) {
         <button
           type="button"
           onClick={() => answer("tie")}
+          aria-keyshortcuts="0"
           className="inline-flex h-10 items-center gap-2 rounded-full border border-border-strong px-5 text-sm font-semibold text-text-primary hover:bg-bg-tertiary"
         >
           Too close to call
@@ -200,6 +209,7 @@ export function LandingDuel({ subject, ranked }: Props) {
           type="button"
           disabled={answers.length === 0}
           onClick={undo}
+          aria-keyshortcuts="Backspace"
           className="inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-text-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:hover:bg-transparent"
         >
           <svg

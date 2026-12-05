@@ -41,7 +41,8 @@
     --scene-window: oklch(0.8 0.115 82 / 0.85);
     --scene-button: var(--color-primary);
     --scene-button-ink: var(--color-on-primary);
-    --scene-button-alt: oklch(1 0 0 / 0.08);
+    /* Near-solid: at 8% white the route and pins showed through the label. */
+    --scene-button-alt: oklch(0.16 0.016 155 / 0.88);
     --scene-button-alt-ink: var(--scene-ink);
     --scene-button-alt-ring: oklch(0.95 0.012 145 / 0.4);
   }
@@ -58,7 +59,8 @@
   --scene-window: oklch(0.8 0.115 82 / 0.85);
   --scene-button: var(--color-primary);
   --scene-button-ink: var(--color-on-primary);
-  --scene-button-alt: oklch(1 0 0 / 0.08);
+  /* Near-solid: at 8% white the route and pins showed through the label. */
+  --scene-button-alt: oklch(0.16 0.016 155 / 0.88);
   --scene-button-alt-ink: var(--scene-ink);
   --scene-button-alt-ring: oklch(0.95 0.012 145 / 0.4);
 }
