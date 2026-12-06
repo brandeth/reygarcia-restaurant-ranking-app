@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { SignInForm } from "@/components/auth/auth-forms";
 import { FormSkeleton } from "@/components/auth/form-skeleton";
 import { safeNextPath } from "@/lib/auth";
+import { AuthMain } from "@/components/auth/auth-main";
+import { WelcomePanel } from "@/components/auth/auth-panels";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -14,11 +16,14 @@ const NOTICES: Record<string, string> = {
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
     <>
-      <h1 className="mb-1 text-2xl">Welcome back</h1>
-      <p className="mb-6 text-sm">Sign in to your map of where to eat.</p>
-      <Suspense fallback={<FormSkeleton />}>
-        <SignInFormWithParams searchParams={searchParams} />
-      </Suspense>
+      <WelcomePanel />
+      <AuthMain>
+        <h1 className="mb-2 text-[2rem] leading-tight tracking-tight sm:text-4xl">Welcome back</h1>
+        <p className="mb-8 text-pretty">Sign in to your map of where to eat.</p>
+        <Suspense fallback={<FormSkeleton />}>
+          <SignInFormWithParams searchParams={searchParams} />
+        </Suspense>
+      </AuthMain>
     </>
   );
 }

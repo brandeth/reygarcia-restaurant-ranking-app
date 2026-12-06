@@ -65,6 +65,30 @@
   --scene-button-alt-ring: oklch(0.95 0.012 145 / 0.4);
 }
 
+/* The map's drawn stand-in (components/map/map-stand-in.tsx) is two
+   pictures, one per scheme: an <img> can't follow the page's colours.
+   Mirrors how tokens.css picks the scheme. */
+.tm-stand-in--dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tm-stand-in--light {
+    display: none;
+  }
+  :root:not([data-theme="light"]) .tm-stand-in--dark {
+    display: block;
+  }
+}
+
+:root[data-theme="dark"] .tm-stand-in--light {
+  display: none;
+}
+
+:root[data-theme="dark"] .tm-stand-in--dark {
+  display: block;
+}
+
 /* Grove tokens exposed as Tailwind theme variables, so utilities like
    bg-surface, text-text-primary, rounded-xl and font-display work.
    Source: design-reference/starter/tailwind.css. */
@@ -189,6 +213,20 @@
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+  }
+
+  /*
+   * Tailwind 4 leaves buttons on the default arrow; anything you can click
+   * shows the hand. Links already do. A utility (e.g. `disabled:cursor-progress`)
+   * still wins over this.
+   */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="option"]:not([aria-disabled="true"]),
+  summary,
+  a[href] {
+    cursor: pointer;
   }
 }
 

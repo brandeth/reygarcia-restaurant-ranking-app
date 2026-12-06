@@ -2,8 +2,10 @@
 
 import { useId, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
 
+import { mostUsed } from "@/lib/places/filter";
 import { arrangePlaces, RANKED_SORTS, WANT_SORTS, type SortKey } from "@/lib/places/sort";
 import type { Place, PlaceStatus } from "@/lib/places/types";
+import { CuisineRow } from "./cuisine-row";
 import { PlaceRow } from "./place-row";
 
 type Props = {
@@ -15,6 +17,9 @@ type Props = {
   /** Phones only: the sheet is down, with just the search showing. */
   collapsed: boolean;
   onClearFilters: () => void;
+  /** The cuisine picked in the row under the tabs, or null for all. */
+  cuisine: string | null;
+  onCuisineChange: (cuisine: string | null) => void;
   /** Shown as a chip when the map is about one city (the guest sample). */
   city?: string;
   notice?: ReactNode;
@@ -38,6 +43,8 @@ export function PlaceRail({
   filtersOpen,
   collapsed,
   onClearFilters,
+  cuisine,
+  onCuisineChange,
   city,
   notice,
   tab,
@@ -65,6 +72,15 @@ export function PlaceRail({
     [places, tab, sorts],
   );
   const sortOptions = tab === "been" ? RANKED_SORTS : WANT_SORTS;
+  const otherTab: PlaceStatus = tab === "been" ? "want" : "been";
+  const tabHasPlaces = allPlaces.some((p) => p.status === tab);
+  const filtering = places.length < allPlaces.length;
+  // This tab's cuisines, commonest first, from every place (not just the
+  // matches), so the row stays put while you search or filter.
+  const cuisines = useMemo(
+    () => mostUsed(allPlaces.filter((p) => p.status === tab).map((p) => p.cuisine)),
+    [allPlaces, tab],
+  );
 
   // Tabs pattern: arrows move between tabs, Tab moves on to the panel.
   function onTabKeyDown(event: KeyboardEvent) {
@@ -157,15 +173,22 @@ export function PlaceRail({
         aria-labelledby={`${baseId}-tab-${tab}`}
         className={`px-2 pb-6 sm:px-3 ${collapsed ? "max-sm:hidden" : ""}`}
       >
-        {groups.length === 0 && allPlaces.some((p) => p.status === tab) && (
+        <CuisineRow options={cuisines} selected={cuisine} onSelect={onCuisineChange} />
+        {groups.length === 0 && (tabHasPlaces || filtering) && (
           <NoMatches
-            otherCount={places.length}
-            otherLabel={labels[tab === "been" ? "want" : "been"].label}
-            // Both buttons disappear, so focus moves to the tab now showing.
+            // Nothing in this tab matches, so every match is in the other one.
+            otherMatches={places}
+            otherSort={sorts[otherTab]}
+            otherLabel={labels[otherTab].label}
+            selectedId={selectedId}
+            highlightedId={highlightedId}
+            editable={editable}
+            onSelect={onSelect}
+            onHighlight={onHighlight}
+            // The button disappears, so focus moves to the tab now showing.
             onShowOther={() => {
-              const other = tab === "been" ? "want" : "been";
-              onTabChange(other);
-              tabRefs.current[other]?.focus();
+              onTabChange(otherTab);
+              tabRefs.current[otherTab]?.focus();
             }}
             onClear={() => {
               onClearFilters();
@@ -173,7 +196,7 @@ export function PlaceRail({
             }}
           />
         )}
-        {groups.length === 0 && !allPlaces.some((p) => p.status === tab) && (
+        {groups.length === 0 && !tabHasPlaces && !filtering && (
           <p className="px-3 py-4 text-sm">
             {tab === "been"
               ? "Nothing here yet. Places you've been to show up here, ready to rank."
@@ -210,29 +233,83 @@ export function PlaceRail({
   );
 }
 
-/** The filters hide everything in this tab: say so, and offer the ways out. */
+/** How many of the other tab's matches to show here before "See all". */
+const MATCH_PREVIEW = 5;
+
+/**
+ * The filters hide everything in this tab. Lead with what they did find: the
+ * matches in the other tab, as real rows (choosing one opens it in its own
+ * tab and on the map), rather than a bare "no matches" that reads as "not
+ * there". Typing never switches tabs; only choosing does.
+ */
 function NoMatches({
-  otherCount,
+  otherMatches,
+  otherSort,
   otherLabel,
+  selectedId,
+  highlightedId,
+  editable,
+  onSelect,
+  onHighlight,
   onShowOther,
   onClear,
 }: {
-  otherCount: number;
+  otherMatches: Place[];
+  otherSort: SortKey;
   otherLabel: string;
+  selectedId: string | null;
+  highlightedId: string | null;
+  editable: boolean;
+  onSelect: (id: string) => void;
+  onHighlight: (id: string | null) => void;
   onShowOther: () => void;
   onClear: () => void;
 }) {
+  const headingId = useId();
   const button =
     "h-11 rounded-full border border-border-strong px-4 text-sm font-semibold text-text-primary hover:bg-bg-tertiary";
+
+  // In the other tab's own order, so the first few are the ones it would show first.
+  const groups = arrangePlaces(otherMatches, otherSort);
+  const shown = groups.flatMap((g) => g.places).slice(0, MATCH_PREVIEW);
+  const List = groups.length === 1 && groups[0].ordered ? "ol" : "ul";
+  const count = otherMatches.length;
+
+  if (count === 0) {
+    return (
+      <div className="grid justify-items-start gap-3 px-3 py-4">
+        <p className="text-sm">No places match your search and filters.</p>
+        <button type="button" onClick={onClear} className={button}>
+          Clear search and filters
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="grid justify-items-start gap-3 px-3 py-4">
-      <p className="text-sm">
-        {otherCount > 0 ? "No matches in this list." : "No places match your search and filters."}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {otherCount > 0 && (
+    <div className="grid gap-1 pb-4">
+      <h3 id={headingId} className="px-3 pt-4 pb-1 font-body text-sm font-semibold">
+        {count} {count === 1 ? "match" : "matches"} in {otherLabel}
+      </h3>
+      {/* role="list": Safari drops list semantics when bullets are removed. */}
+      <List role="list" aria-labelledby={headingId} className="grid gap-1">
+        {shown.map((place) => (
+          <li key={place.id}>
+            <PlaceRow
+              place={place}
+              selected={selectedId === place.id}
+              highlighted={highlightedId === place.id}
+              editable={editable}
+              onSelect={onSelect}
+              onHighlight={onHighlight}
+            />
+          </li>
+        ))}
+      </List>
+      <div className="flex flex-wrap gap-2 px-3 pt-3">
+        {count > shown.length && (
           <button type="button" onClick={onShowOther} className={button}>
-            See {otherCount} in {otherLabel}
+            See all {count} in {otherLabel}
           </button>
         )}
         <button type="button" onClick={onClear} className={button}>

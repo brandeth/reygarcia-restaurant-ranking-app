@@ -1,19 +1,14 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
+/*
+ * Split in two from `lg`: each page brings its own panel (components/auth/
+ * auth-panels.tsx) and its form in `AuthMain`. Below `lg` the panel is a
+ * short band above the form.
+ */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="px-6 py-4">
-        <Link href="/" className="font-display text-xl font-semibold text-text-primary">
-          Tastemap.
-        </Link>
-      </header>
-      <main className="flex flex-1 items-start justify-center px-6 pt-8 pb-16 sm:pt-16">
-        <div className="w-full max-w-sm rounded-xl border border-border bg-surface p-6 shadow-sm sm:p-8">
-          {children}
-        </div>
-      </main>
+    <div className="grid min-h-dvh grid-cols-1 content-start gap-3 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:content-stretch lg:gap-4">
+      {children}
     </div>
   );
 }

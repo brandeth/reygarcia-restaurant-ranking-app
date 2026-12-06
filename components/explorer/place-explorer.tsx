@@ -83,12 +83,19 @@ export function PlaceExplorer({
   }
 
   // Row → map: pan to the pin and open its popup. On phones, reveal the map.
-  const selectFromList = useCallback((id: string) => {
-    setSelectedId(id);
-    setMapRequest({ id });
-    setScrollRequest({ id });
-    setStop("half");
-  }, []);
+  // A row can belong to the other tab (the matches shown when this tab has
+  // none, or a cluster's list): show it in its own tab.
+  const selectFromList = useCallback(
+    (id: string) => {
+      setSelectedId(id);
+      const place = placesById.get(id);
+      if (place) setTab(place.status);
+      setMapRequest({ id });
+      setScrollRequest({ id });
+      setStop("half");
+    },
+    [placesById],
+  );
 
   // Pin → list: show the right tab and bring the row into view.
   const selectFromMap = useCallback(
@@ -193,6 +200,8 @@ export function PlaceExplorer({
             filtersOpen={filtersOpen}
             collapsed={collapsed}
             onClearFilters={() => changeFilters(NO_FILTERS)}
+            cuisine={filters.cuisines[0] ?? null}
+            onCuisineChange={(c) => changeFilters({ ...filters, cuisines: c ? [c] : [] })}
             city={city}
             notice={notice}
             tab={tab}
