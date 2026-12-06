@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { PlaceAvatar } from "@/components/places/place-avatar";
+import { mostUsed } from "@/lib/places/filter";
 import { rankedPlaces } from "@/lib/places/guest-data";
 import { sampleDataset } from "@/lib/places/sample-data";
 import { hasLocation, type Place } from "@/lib/places/types";
@@ -18,7 +19,11 @@ const byId = (id: string) => places.find((p) => p.id === id)!;
 const top = rankedPlaces(places)[0];
 const located = places.filter(hasLocation);
 const wants = places.filter((p) => p.status === "want").slice(0, 3);
-const cuisines = [...new Set(places.map((p) => p.cuisine))].slice(0, 4);
+// The app's ranked-tab cuisine row: commonest first (the row fades past these).
+const cuisines = mostUsed(places.filter((p) => p.status === "been").map((p) => p.cuisine)).slice(0, 6);
+// One picked, with its real count, as the app would show it.
+const picked = cuisines[1];
+const pickedCount = places.filter((p) => p.cuisine === picked).length;
 
 const FEATURES: { title: string; text: string; picture: ReactNode }[] = [
   {
@@ -137,25 +142,41 @@ function WantPicture() {
 function FilterPicture() {
   return (
     <span className="grid w-full max-w-sm gap-3">
-      <span className="flex h-9 items-center gap-2 rounded-full border border-border bg-surface px-3 text-sm">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
-        Search your places
+      {/* As in the app: search beside Filters, then the cuisine row. */}
+      <span className="flex gap-2">
+        <span className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full border border-border bg-surface px-3 text-sm">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <span className="truncate">Search your places</span>
+        </span>
+        <span className="flex h-9 shrink-0 items-center rounded-full border border-border-strong bg-surface px-3 text-sm font-semibold text-text-primary">
+          Filters
+        </span>
       </span>
-      <span className="flex flex-wrap gap-1.5">
-        <span className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-on-primary">All</span>
-        {cuisines.map((cuisine) => (
-          <span
-            key={cuisine}
-            className="rounded-full border border-border-strong bg-surface px-3 py-1 text-xs font-semibold text-text-primary"
-          >
-            {cuisine}
-          </span>
-        ))}
+      <span className="flex gap-1.5 overflow-hidden [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">
+        {["All", ...cuisines].map((cuisine) =>
+          cuisine === picked ? (
+            <span
+              key={cuisine}
+              className="shrink-0 rounded-full bg-primary px-3 py-1 text-xs font-semibold whitespace-nowrap text-on-primary"
+            >
+              ✓ {cuisine}
+            </span>
+          ) : (
+            <span
+              key={cuisine}
+              className="shrink-0 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold whitespace-nowrap text-text-primary"
+            >
+              {cuisine}
+            </span>
+          ),
+        )}
       </span>
-      <span className="text-sm font-semibold text-text-primary">Showing 8 of {places.length} places</span>
+      <span className="text-sm font-semibold text-text-primary">
+        Showing {pickedCount} of {places.length} places
+      </span>
     </span>
   );
 }

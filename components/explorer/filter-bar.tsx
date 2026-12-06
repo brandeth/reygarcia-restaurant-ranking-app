@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { activeFilterCount, isFiltering, mostUsed, NO_FILTERS, type PlaceFilters } from "@/lib/places/filter";
+import { isFiltering, mostUsed, NO_FILTERS, type PlaceFilters } from "@/lib/places/filter";
 import { PRICE_OPTIONS } from "@/lib/places/options";
 import type { Place, PlaceStatus } from "@/lib/places/types";
 
@@ -31,14 +31,17 @@ function toggle<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 }
 
-/** The one place to search and filter. It drives the list and the map together. */
+/**
+ * Search, the Filters panel (status, price, tags) and the result count. With
+ * the cuisine row under the tabs, it drives the list and the map together.
+ */
 export function FilterBar({ places, shown, filters, onChange, open, onOpenChange, onSearchFocus }: Props) {
   const id = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const count = activeFilterCount(filters);
+  // What's on in this panel: cuisine has its own row, visible already.
+  const count = (filters.status ? 1 : 0) + filters.prices.length + filters.tags.length;
   const filtering = isFiltering(filters);
 
-  const cuisines = useMemo(() => mostUsed(places.map((p) => p.cuisine)), [places]);
   const tags = useMemo(() => mostUsed(places.flatMap((p) => p.tags)), [places]);
 
   function clearAll() {
@@ -127,12 +130,6 @@ export function FilterBar({ places, shown, filters, onChange, open, onOpenChange
               </Chip>
             ))}
           </ChipGroup>
-          <LongChipGroup
-            legend="Cuisine"
-            options={cuisines}
-            selected={filters.cuisines}
-            onToggle={(c) => onChange({ ...filters, cuisines: toggle(filters.cuisines, c) })}
-          />
           {tags.length > 0 && (
             <LongChipGroup
               legend="Tags"

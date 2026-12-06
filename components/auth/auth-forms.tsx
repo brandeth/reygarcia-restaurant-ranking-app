@@ -10,11 +10,41 @@ import {
   updatePassword,
   type AuthFormState,
 } from "@/app/(auth)/actions";
-import { Field, FormMessage, SubmitButton, useFocusFirstError } from "./form-parts";
+import {
+  Field,
+  FormMessage,
+  MailIcon,
+  PasswordField,
+  SubmitButton,
+  useFocusFirstError,
+} from "./form-parts";
 
 const initialState: AuthFormState = {};
 
 const linkClass = "font-semibold text-primary underline underline-offset-2 hover:text-primary-hover";
+
+/** The way in without an account, where other sites put "Continue with Google". */
+function GuestOption() {
+  return (
+    <div className="grid gap-3">
+      <p className="flex items-center gap-3 text-xs font-semibold tracking-wider text-text-secondary uppercase">
+        <span aria-hidden="true" className="h-px flex-1 bg-border" />
+        or
+        <span aria-hidden="true" className="h-px flex-1 bg-border" />
+      </p>
+      <Link
+        href="/guest"
+        aria-describedby="guest-note"
+        className="inline-flex h-11 items-center justify-center rounded-full border border-border-strong bg-surface px-6 font-semibold text-text-primary transition-colors hover:bg-bg-secondary"
+      >
+        Try as guest
+      </Link>
+      <p id="guest-note" className="text-center text-sm text-balance">
+        No account needed. Your changes last until you close the tab.
+      </p>
+    </div>
+  );
+}
 
 export function SignInForm({ next, notice }: { next: string; notice?: string }) {
   const [state, action] = useActionState(signIn, initialState);
@@ -34,25 +64,26 @@ export function SignInForm({ next, notice }: { next: string; notice?: string }) 
         label="Email"
         type="email"
         autoComplete="email"
+        icon={<MailIcon />}
         required
         defaultValue={state.email}
         error={state.fieldErrors?.email}
       />
-      <Field
-        name="password"
-        label="Password"
-        type="password"
-        autoComplete="current-password"
-        required
-        error={state.fieldErrors?.password}
-        hint={
-          <Link href="/forgot-password" className={linkClass}>
-            Forgot your password?
-          </Link>
-        }
-      />
+      <div className="grid gap-2">
+        <PasswordField
+          name="password"
+          label="Password"
+          autoComplete="current-password"
+          required
+          error={state.fieldErrors?.password}
+        />
+        <Link href="/forgot-password" className={`${linkClass} justify-self-end text-sm`}>
+          Forgot your password?
+        </Link>
+      </div>
       <SubmitButton pendingLabel="Signing in…">Sign in</SubmitButton>
-      <p className="text-sm">
+      <GuestOption />
+      <p className="text-center text-sm">
         New to Tastemap?{" "}
         <Link href="/sign-up" className={linkClass}>
           Create an account
@@ -88,14 +119,14 @@ export function SignUpForm() {
         label="Email"
         type="email"
         autoComplete="email"
+        icon={<MailIcon />}
         required
         defaultValue={state.email}
         error={state.fieldErrors?.email}
       />
-      <Field
+      <PasswordField
         name="password"
         label="Password"
-        type="password"
         autoComplete="new-password"
         required
         minLength={8}
@@ -103,7 +134,8 @@ export function SignUpForm() {
         error={state.fieldErrors?.password}
       />
       <SubmitButton pendingLabel="Creating your account…">Create account</SubmitButton>
-      <p className="text-sm">
+      <GuestOption />
+      <p className="text-center text-sm">
         Already have an account?{" "}
         <Link href="/sign-in" className={linkClass}>
           Sign in
@@ -132,12 +164,13 @@ export function ForgotPasswordForm({ notice }: { notice?: string }) {
         label="Email"
         type="email"
         autoComplete="email"
+        icon={<MailIcon />}
         required
         defaultValue={state.email}
         error={state.fieldErrors?.email}
       />
       <SubmitButton pendingLabel="Sending link…">Send reset link</SubmitButton>
-      <p className="text-sm">
+      <p className="text-center text-sm">
         Remembered it?{" "}
         <Link href="/sign-in" className={linkClass}>
           Back to sign in
@@ -154,20 +187,18 @@ export function UpdatePasswordForm() {
   return (
     <form ref={formRef} action={action} noValidate className="grid gap-5">
       <FormMessage state={state} />
-      <Field
+      <PasswordField
         name="password"
         label="New password"
-        type="password"
         autoComplete="new-password"
         required
         minLength={8}
         hint="At least 8 characters."
         error={state.fieldErrors?.password}
       />
-      <Field
+      <PasswordField
         name="confirmPassword"
         label="Confirm new password"
-        type="password"
         autoComplete="new-password"
         required
         error={state.fieldErrors?.confirmPassword}

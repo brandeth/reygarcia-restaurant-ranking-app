@@ -21,7 +21,10 @@ function FieldShell({ name, label, required, hint, error, children }: ShellProps
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
   return (
-    <div className="grid gap-1.5">
+    // content-start: side by side in a row, a field without a hint would
+    // otherwise stretch its rows to match its taller neighbour, pushing its
+    // control down out of line.
+    <div className="grid content-start gap-1.5">
       <label htmlFor={id} className="text-sm font-semibold text-text-primary">
         {label}
         {required && (
@@ -48,23 +51,46 @@ function FieldShell({ name, label, required, hint, error, children }: ShellProps
 
 type Common = { name: string; label: string; hint?: ReactNode; error?: string };
 
-export function Field({
-  name, label, hint, error, required, ...input
-}: Common & Omit<ComponentProps<"input">, "id" | "name">) {
+export type FieldProps = Common &
+  Omit<ComponentProps<"input">, "id" | "name"> & {
+    /** A decorative icon at the start of the input. */
+    icon?: ReactNode;
+    /** A control inside the input's end, e.g. a show-password button. */
+    trailing?: ReactNode;
+  };
+
+export function Field({ name, label, hint, error, required, icon, trailing, ...input }: FieldProps) {
   return (
     <FieldShell name={name} label={label} required={required} hint={hint} error={error}>
-      {({ id, describedBy }) => (
-        <input
-          id={id}
-          name={name}
-          required={required}
-          aria-required={required || undefined}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          className={`${controlClass} h-11`}
-          {...input}
-        />
-      )}
+      {({ id, describedBy }) => {
+        const control = (
+          <input
+            id={id}
+            name={name}
+            required={required}
+            aria-required={required || undefined}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            className={`${controlClass} h-11 ${icon ? "pl-10" : ""} ${trailing ? "pr-12" : ""}`}
+            {...input}
+          />
+        );
+        if (!icon && !trailing) return control;
+        return (
+          <div className="relative">
+            {icon && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-secondary"
+              >
+                {icon}
+              </span>
+            )}
+            {control}
+            {trailing && <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div>}
+          </div>
+        );
+      }}
     </FieldShell>
   );
 }
@@ -97,22 +123,40 @@ export function SelectField({
   return (
     <FieldShell name={name} label={label} required={required} hint={hint} error={error}>
       {({ id, describedBy }) => (
-        <select
-          id={id}
-          name={name}
-          required={required}
-          aria-required={required || undefined}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          className={`${controlClass} h-11`}
-          {...select}
-        >
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        // Our own chevron, inset like the input's padding: the native arrow
+        // sits hard against the border and differs per browser.
+        <div className="relative">
+          <select
+            id={id}
+            name={name}
+            required={required}
+            aria-required={required || undefined}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            className={`${controlClass} h-11 appearance-none pr-10`}
+            {...select}
+          >
+            {options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-text-secondary"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </div>
       )}
     </FieldShell>
   );

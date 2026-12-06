@@ -42,3 +42,10 @@ yarn-error.log*
 next-env.d.ts
 
 /design-reference
+
+# playwright (videos, traces and the HTML report)
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/videos/
