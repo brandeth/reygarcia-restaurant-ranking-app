@@ -4,7 +4,7 @@
 
 **Challenge:** [Tastemap on Frontend Mentor](https://www.frontendmentor.io/challenges/restaurant-ranking-app)
 
-**Live URL:** [your-deployed-url.com]
+**Live URL:** [reygarcia-restaurant-ranking-app.vercel.app](https://reygarcia-restaurant-ranking-app.vercel.app/) · guest mode: [/guest](https://reygarcia-restaurant-ranking-app.vercel.app/guest)
 
 ![Screenshot of your solution](./screenshot.png)
 

@@ -40,12 +40,18 @@ npx supabase link --project-ref <project-ref>
 The project ref is the part of the project URL after `/project/` (also in Project Settings → General). It asks for the database password from step 1.
 
 ```powershell
-npx supabase db push
+npx supabase db push --remote --dry-run
 ```
+
+```powershell
+npx supabase db push --remote
+```
+
+**`--remote` matters:** in the Supabase CLI this project uses (3.5), `db push` targets your *local* database unless you pass `--remote`, which means the linked project. Check that the output starts with `Target: project frontend-projects`. The dry run lists what would be applied (the four migrations, no `seed.sql`) and changes nothing; the second command asks you to confirm. `npx supabase migration list --remote` shows what the project has afterwards.
 
 This applies everything in `supabase/migrations/`: the `tastemap` schema with its tables, Row Level Security (each user sees only their own places), the ranking functions and the private `place-photos` storage bucket.
 
-> **Don't** add `--include-seed`. `supabase/seed.sql` creates a local test account with a known password; it must never reach the hosted project. `db push` leaves it out by default.
+> **Don't** add `--include-seed`. `supabase/seed.sql` creates a local test account with a known password; it must never reach the hosted project. `db push` leaves it out by default. And never run `db reset --remote`: it would wipe every app's data in the project.
 
 `db push` works because Tastemap is the first app in the project: the CLI keeps one migration history per project. Two rules from here on:
 
@@ -134,6 +140,6 @@ Then submit the **`/guest`** URL to Frontend Mentor.
 
 ## Later
 
-- **New Tastemap migrations:** add them under `supabase/migrations/` (in the `tastemap` schema), then run `npx supabase db push` again before (or right after) deploying the code that needs it.
+- **New Tastemap migrations:** add them under `supabase/migrations/` (in the `tastemap` schema), then run `npx supabase db push --remote` again before (or right after) deploying the code that needs it.
 - **Adding another app to the project:** give it its own schema, add the schema to step 3's exposed schemas, grant `usage` on it to `anon` and `authenticated`, turn on Row Level Security for every table, apply its SQL in the SQL Editor (see step 2), and add its address to step 5's redirect URLs.
 - **Your own domain:** add it in Vercel → Domains, then update `NEXT_PUBLIC_SITE_URL` and the redirect URL from step 5. With a domain you can also move from Gmail to a provider like Resend and turn **Confirm email** back on; the app already handles the confirmation flow (no code changes).
