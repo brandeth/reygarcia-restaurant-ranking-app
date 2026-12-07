@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 
-import { ChoiceGroup, Field, SelectField, TextAreaField } from "@/components/ui/field";
+import { Field, SelectField, TextAreaField } from "@/components/ui/field";
 import type { PlaceFormState } from "@/lib/places/actions";
-import { CUISINE_GROUPS, CUISINE_SUGGESTIONS, PRICE_OPTIONS } from "@/lib/places/options";
+import { CUISINE_GROUPS, CUISINE_SUGGESTIONS } from "@/lib/places/options";
 import type { LatLng, Place, PlaceStatus } from "@/lib/places/types";
 import { appendPhoto, type PhotoChange } from "@/lib/places/prepare-photo";
 import { LocationPicker } from "./location-picker";
+import { PriceChoice, StatusChoice } from "./place-choices";
 import { PhotoField } from "./photo-field";
 
 type Props = {
@@ -89,18 +90,7 @@ export function PlaceForm({
           error={errors.name}
         />
 
-        <ChoiceGroup
-          name="status"
-          legend="Status"
-          required
-          value={status}
-          onChange={(v) => setStatus(v as PlaceStatus)}
-          error={errors.status}
-          options={[
-            { value: "want", label: "Want to try", description: "On your list" },
-            { value: "been", label: "Been here", description: "Rank it next" },
-          ]}
-        />
+        <StatusChoice value={status} onChange={setStatus} error={errors.status} />
         {wasRanked && status === "want" && (
           <p role="status" className="-mt-3 text-sm text-text-secondary">
             Saving as want to try takes it out of your ranking (it&apos;s #{place?.rank} now).
@@ -159,22 +149,7 @@ export function PlaceForm({
           />
         </div>
 
-        <ChoiceGroup
-          name="priceLevel"
-          legend="Price"
-          value={price}
-          onChange={setPrice}
-          error={errors.priceLevel}
-          columns="grid-cols-2 sm:grid-cols-5"
-          options={[
-            { value: "", label: "Not sure" },
-            ...PRICE_OPTIONS.map((p) => ({
-              value: String(p.value),
-              label: <span aria-label={`${p.label}, ${p.symbols}`}>{p.symbols}</span>,
-              description: p.label,
-            })),
-          ]}
-        />
+        <PriceChoice value={price} onChange={setPrice} error={errors.priceLevel} />
 
         {status === "been" && (
           <div className="grid gap-5 sm:grid-cols-2">

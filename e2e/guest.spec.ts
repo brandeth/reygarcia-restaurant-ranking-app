@@ -48,6 +48,19 @@ test.describe("guest mode", () => {
     await page.getByRole("link", { name: "Add a place" }).click();
     const sheet = page.getByRole("dialog");
     await sheet.getByLabel("Name").fill("E2E Canteen");
+
+    // Status cards and the £ scale: native radios underneath, so roles work.
+    await expect(sheet.getByRole("radio", { name: /Want to try/ })).toBeChecked();
+    const price = sheet.getByRole("radiogroup", { name: "Price" });
+    await expect(sheet.getByText("Not sure")).toBeVisible();
+    await price.getByText("Pricey").click();
+    await expect(price.getByRole("radio", { name: /Pricey/ })).toBeChecked();
+    await sheet.getByRole("button", { name: /^Clear/ }).click();
+    await expect(price.getByRole("radio", { name: /Pricey/ })).not.toBeChecked();
+    await expect(price.getByRole("radio", { name: /Cheap eats/ })).toBeFocused();
+    await page.keyboard.press("ArrowRight"); // Arrows choose, as in any radio group.
+    await expect(price.getByRole("radio", { name: /Mid/ })).toBeChecked();
+
     await sheet.getByRole("button", { name: "Save place" }).click();
     await expect(page).toHaveURL(/\/guest(\?|$)/);
     await expect(resultCount(page)).toHaveText("Showing all 33 places");
@@ -56,6 +69,7 @@ test.describe("guest mode", () => {
     await page.getByPlaceholder("Search your places").fill("E2E Can");
     await expect(resultCount(page)).toHaveText("Showing 1 of 33 places");
     await expect(page.getByRole("heading", { name: "1 match in Want to try" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "1 match in Want to try" })).toContainText("Price: Mid");
     await page.getByRole("list", { name: "1 match in Want to try" }).getByRole("link", { name: "Details of E2E Canteen" }).click();
 
     await page.getByRole("button", { name: "Delete", exact: true }).click();
