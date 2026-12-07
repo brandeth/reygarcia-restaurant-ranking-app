@@ -100,6 +100,47 @@ test.describe("guest mode", () => {
     await expect(resultCount(page)).toHaveText("Showing all 32 places");
   });
 
+  test("a new place the filters hide gets a notice with a way to show it", async ({ page }) => {
+    const search = page.getByPlaceholder("Search your places");
+    const notice = page.getByText(/is saved, but your search and filters hide it/);
+
+    async function addHidden(name: string) {
+      await page.getByRole("link", { name: "Add a place" }).click();
+      const sheet = page.getByRole("dialog");
+      await sheet.getByLabel("Name").fill(name);
+      await sheet.getByRole("button", { name: "Save place" }).click();
+      await expect(page).toHaveURL(/\/guest$/);
+    }
+
+    // Searching Soho, then saving a place that isn't in Soho.
+    await search.fill("Soho");
+    await addHidden("E2E Hideaway");
+    await expect(notice).toContainText("E2E Hideaway");
+    await expect(search).toHaveValue("Soho"); // The filters stay until asked.
+
+    // Show it: filters cleared, its tab, its row selected and focused.
+    await page.getByRole("button", { name: "Show it" }).click();
+    await expect(notice).toHaveCount(0);
+    await expect(search).toHaveValue("");
+    await expect(resultCount(page)).toHaveText("Showing all 33 places");
+    await expect(page.getByRole("tab", { name: /^Want to try/ })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("link", { name: "Add a location" })).toBeFocused();
+
+    // Dismissed, it goes and focus returns to the search.
+    await search.fill("Soho");
+    await addHidden("E2E Hideaway Two");
+    await expect(notice).toContainText("E2E Hideaway Two");
+    await page.getByRole("button", { name: "Dismiss" }).click();
+    await expect(notice).toHaveCount(0);
+    await expect(search).toBeFocused();
+
+    // A place the filters don't hide needs no notice.
+    await search.fill("E2E");
+    await addHidden("E2E Visible");
+    await expect(resultCount(page)).toHaveText("Showing 3 of 35 places");
+    await expect(notice).toHaveCount(0);
+  });
+
   test("filters drive the list and the map together", async ({ page }) => {
     await page.getByPlaceholder("Search your places").fill("Soho");
     await expect(resultCount(page)).toHaveText(/^Showing \d+ of 32 places$/);
