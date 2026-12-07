@@ -51,7 +51,7 @@ export async function guestStory(page: Page) {
   await expect(page.getByRole("heading", { name: "Ikoyi is your #3" })).toBeVisible();
   await hold(page, 4000);
   await pick(page.getByRole("link", { name: "Done" }).or(page.getByRole("button", { name: "Done" })));
-  await expect(page).toHaveURL(/\/guest$/);
+  await expect(page).toHaveURL(/\/guest(\?|$)/);
   await pick(page.getByRole("tab", { name: /^Ranked/ }));
   await caption(page, "Ikoyi now sits at #3, and everything below moved down one.", 3500);
   await hold(page, 3500);
@@ -67,7 +67,7 @@ export async function guestStory(page: Page) {
   await type(sheet.getByLabel("Known for"), "Fried chicken bao");
   await hold(page, 800);
   await pick(sheet.getByRole("button", { name: "Save place" }));
-  await expect(page).toHaveURL(/\/guest$/);
+  await expect(page).toHaveURL(/\/guest(\?|$)/);
   await hold(page, 1500);
 
   const search = page.getByPlaceholder("Search your places");
@@ -84,7 +84,7 @@ export async function guestStory(page: Page) {
   await pick(page.getByRole("button", { name: "Delete", exact: true }));
   await hold(page, 1200);
   await pick(page.getByRole("button", { name: "Delete place" }));
-  await expect(page).toHaveURL(/\/guest$/);
+  await expect(page).toHaveURL(/\/guest(\?|$)/);
   await hold(page, 1200);
   await pick(page.getByRole("button", { name: "Clear search and filters" }).or(page.getByRole("button", { name: "Clear all" })).first());
   await hold(page, 1500);

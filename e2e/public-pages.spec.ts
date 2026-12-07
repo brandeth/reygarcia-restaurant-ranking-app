@@ -16,7 +16,7 @@ test.describe("public pages", () => {
     // Back to the hero: scrolled down, its intro sits under the app picture.
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.getByRole("link", { name: /try as guest/i }).first().click();
-    await expect(page).toHaveURL(/\/guest$/);
+    await expect(page).toHaveURL(/\/guest(\?|$)/);
     await expect(page.getByRole("heading", { name: "Your top tables" })).toBeVisible();
     expect(errors).toEqual([]);
   });

@@ -74,7 +74,7 @@ async function landing(page: Page) {
   await smoothScrollTo(page, page.locator("body"), 0, "up");
   await hold(page, 800);
   await pick(page.getByRole("link", { name: /try as guest/i }).first());
-  await expect(page).toHaveURL(/\/guest$/);
+  await expect(page).toHaveURL(/\/guest(\?|$)/);
 }
 
 async function signedIn(page: Page) {
@@ -85,7 +85,7 @@ async function signedIn(page: Page) {
   await type(page.getByLabel("Email"), TEST_EMAIL);
   await type(page.getByRole("textbox", { name: "Password", exact: true }), TEST_PASSWORD);
   await pick(page.getByRole("button", { name: "Sign in", exact: true }));
-  await expect(page).toHaveURL(/\/map$/);
+  await expect(page).toHaveURL(/\/map(\?|$)/);
   await expect(page.locator(".leaflet-marker-icon").first()).toBeVisible();
   await hold(page, 2000);
 
@@ -115,7 +115,7 @@ async function signedIn(page: Page) {
   await caption(page, "Saved with its comparisons, in one transaction.", 3500);
   await hold(page, 3500);
   await pick(page.getByRole("link", { name: "Done" }).or(page.getByRole("button", { name: "Done" })));
-  await expect(page).toHaveURL(/\/map$/);
+  await expect(page).toHaveURL(/\/map(\?|$)/);
   await hold(page, 1500);
 
   await pick(page.getByRole("link", { name: `Details of ${DEMO_PLACE}` }));
@@ -123,7 +123,7 @@ async function signedIn(page: Page) {
   await pick(page.getByRole("button", { name: "Delete", exact: true }));
   await hold(page, 1000);
   await pick(page.getByRole("button", { name: "Delete place" }));
-  await expect(page).toHaveURL(/\/map$/);
+  await expect(page).toHaveURL(/\/map(\?|$)/);
   await hold(page, 1500);
   await pick(page.getByRole("button", { name: "Sign out" }));
   await hold(page, 2500);

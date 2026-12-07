@@ -21,7 +21,7 @@ test.describe("signed in (local Supabase)", () => {
     await page.getByLabel("Email").fill(EMAIL);
     await page.getByRole("textbox", { name: "Password", exact: true }).fill(PASSWORD);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(page).toHaveURL(/\/map$/);
+    await expect(page).toHaveURL(/\/map(\?|$)/);
     await waitForMap(page);
   });
 
@@ -32,12 +32,14 @@ test.describe("signed in (local Supabase)", () => {
     const sheet = page.getByRole("dialog");
     await sheet.getByLabel("Name").fill(`${PREFIX}Hideaway`);
     await sheet.getByRole("button", { name: "Save place" }).click();
-    await expect(page).toHaveURL(/\/map$/);
+    // Saving redirects to the bare /map; the search comes back into the URL.
+    await expect(page).toHaveURL(/\/map\?q=Soho$/);
 
     await expect(page.getByText(`${PREFIX}Hideaway is saved, but your search and filters hide it.`)).toBeVisible();
     await page.getByRole("button", { name: "Show it" }).click();
     await expect(resultCount(page)).toHaveText("Showing all 33 places");
     await expect(page.getByRole("tab", { name: /^Want to try/ })).toHaveAttribute("aria-selected", "true");
+    await expect(page).toHaveURL(/\/map\?tab=want$/);
     await removeTestPlaces();
   });
 
@@ -73,7 +75,7 @@ test.describe("signed in (local Supabase)", () => {
 
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await page.getByRole("button", { name: "Delete place" }).click();
-    await expect(page).toHaveURL(/\/map$/);
+    await expect(page).toHaveURL(/\/map(\?|$)/);
     await expect(resultCount(page)).toHaveText("Showing all 32 places");
     await expect(page.getByRole("tab", { name: new RegExp(`^Ranked\\s*${before}`) })).toBeVisible();
   });
@@ -89,7 +91,7 @@ test.describe("signed in (local Supabase)", () => {
 
     // Nothing answered: the way out keeps the current rank.
     await page.getByRole("link", { name: /^Keep at #2/ }).click();
-    await expect(page).toHaveURL(/\/map$/);
+    await expect(page).toHaveURL(/\/map(\?|$)/);
     await expect(page.getByRole("list", { name: /ranked/i }).first().getByRole("listitem").nth(1)).toContainText("Padella");
   });
 
