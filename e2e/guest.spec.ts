@@ -33,7 +33,7 @@ test.describe("guest mode", () => {
     await expect(page.getByText("Placed at #3 of 15.")).toBeVisible();
 
     await page.getByRole("link", { name: "Done" }).or(page.getByRole("button", { name: "Done" })).click();
-    await expect(page).toHaveURL(/\/guest$/);
+    await expect(page).toHaveURL(/\/guest(\?|$)/);
     const ranked = page.getByRole("list", { name: /ranked/i }).first();
     await expect(ranked.getByRole("listitem").nth(2)).toContainText("Ikoyi");
 
@@ -49,7 +49,7 @@ test.describe("guest mode", () => {
     const sheet = page.getByRole("dialog");
     await sheet.getByLabel("Name").fill("E2E Canteen");
     await sheet.getByRole("button", { name: "Save place" }).click();
-    await expect(page).toHaveURL(/\/guest$/);
+    await expect(page).toHaveURL(/\/guest(\?|$)/);
     await expect(resultCount(page)).toHaveText("Showing all 33 places");
 
     // No location, so no pin: search finds it in the other tab and shows it here.
@@ -60,7 +60,7 @@ test.describe("guest mode", () => {
 
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await page.getByRole("button", { name: "Delete place" }).click();
-    await expect(page).toHaveURL(/\/guest$/);
+    await expect(page).toHaveURL(/\/guest(\?|$)/);
     await expect(resultCount(page)).toHaveText("Showing 0 of 32 places");
   });
 
@@ -109,7 +109,7 @@ test.describe("guest mode", () => {
       const sheet = page.getByRole("dialog");
       await sheet.getByLabel("Name").fill(name);
       await sheet.getByRole("button", { name: "Save place" }).click();
-      await expect(page).toHaveURL(/\/guest$/);
+      await expect(page).toHaveURL(/\/guest(\?|$)/);
     }
 
     // Searching Soho, then saving a place that isn't in Soho.
@@ -139,6 +139,41 @@ test.describe("guest mode", () => {
     await addHidden("E2E Visible");
     await expect(resultCount(page)).toHaveText("Showing 3 of 35 places");
     await expect(notice).toHaveCount(0);
+  });
+
+  test("filters and the tab live in the URL: links, reloads and sheets keep them", async ({ page }) => {
+    const search = page.getByPlaceholder("Search your places");
+    const want = page.getByRole("tab", { name: /^Want to try/ });
+
+    // A shared link opens filtered.
+    await page.goto("/guest?q=soho&price=2,3&tab=want");
+    await waitForMap(page);
+    await expect(search).toHaveValue("soho");
+    await expect(want).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("button", { name: /^Filters/ })).toContainText("2");
+    await expect(resultCount(page)).toHaveText("Showing 8 of 32 places");
+
+    // Changes replace the URL; a reload keeps them.
+    await search.fill("soho bao");
+    await expect(page).toHaveURL(/\/guest\?q=soho\+bao&price=2,3&tab=want$/);
+    await page.reload();
+    await waitForMap(page);
+    await expect(search).toHaveValue("soho bao");
+    await expect(resultCount(page)).toHaveText("Showing 1 of 32 places");
+
+    // A sheet has its own URL; closing it brings the query back.
+    await page.getByRole("tab", { name: /^Ranked/ }).click();
+    await expect(page).toHaveURL(/\/guest\?q=soho\+bao&price=2,3$/);
+    await page.getByRole("link", { name: "Add a place" }).click();
+    await expect(page).toHaveURL(/\/guest\/places\/new$/);
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(/\/guest\?q=soho\+bao&price=2,3$/);
+    await expect(resultCount(page)).toHaveText("Showing 1 of 32 places");
+
+    // Clearing everything leaves the bare path.
+    await page.getByRole("button", { name: "Clear all" }).click();
+    await expect(page).toHaveURL(/\/guest$/);
+    await expect(resultCount(page)).toHaveText("Showing all 32 places");
   });
 
   test("filters drive the list and the map together", async ({ page }) => {

@@ -91,7 +91,7 @@ async function signUp(page: Page) {
   await expect(page.getByRole("heading", { name: "Little Kitchen is your #1" })).toBeVisible();
   await hold(page, 3000);
   await pick(page.getByRole("link", { name: "Done" }).or(page.getByRole("button", { name: "Done" })));
-  await expect(page).toHaveURL(/\/map$/);
+  await expect(page).toHaveURL(/\/map(\?|$)/);
   await hold(page, 2000);
 
   // Forgot the password later? Signed out here without the round trip home.
@@ -117,7 +117,7 @@ async function signUp(page: Page) {
   await type(page.getByRole("textbox", { name: "New password", exact: true }), "grove-demo-2027");
   await type(page.getByRole("textbox", { name: "Confirm new password" }), "grove-demo-2027");
   await pick(page.getByRole("button", { name: "Save new password" }));
-  await expect(page).toHaveURL(/\/map$/);
+  await expect(page).toHaveURL(/\/map(\?|$)/);
   await expect(page.locator(".leaflet-marker-icon").first()).toBeVisible().catch(() => {});
   await caption(page, "Back in, with Little Kitchen still at #1.", 3000);
   await hold(page, 3000);
@@ -131,7 +131,7 @@ async function signedIn(page: Page) {
   await type(page.getByLabel("Email"), TEST_EMAIL);
   await type(page.getByRole("textbox", { name: "Password", exact: true }), TEST_PASSWORD);
   await pick(page.getByRole("button", { name: "Sign in", exact: true }));
-  await expect(page).toHaveURL(/\/map$/);
+  await expect(page).toHaveURL(/\/map(\?|$)/);
   await expect(page.locator(".leaflet-marker-icon").first()).toBeVisible();
   await hold(page, 2000);
 
@@ -159,7 +159,7 @@ async function signedIn(page: Page) {
   await caption(page, "Saved with its comparisons, in one transaction.", 3500);
   await hold(page, 3500);
   await pick(page.getByRole("link", { name: "Done" }).or(page.getByRole("button", { name: "Done" })));
-  await expect(page).toHaveURL(/\/map$/);
+  await expect(page).toHaveURL(/\/map(\?|$)/);
   await hold(page, 1500);
 
   // Details, then change of heart: back to want to try.
@@ -176,7 +176,7 @@ async function signedIn(page: Page) {
   await pick(page.getByRole("button", { name: "Delete", exact: true }));
   await hold(page, 800);
   await pick(page.getByRole("button", { name: "Delete place" }));
-  await expect(page).toHaveURL(/\/map$/);
+  await expect(page).toHaveURL(/\/map(\?|$)/);
   await hold(page, 1500);
 
   // Re-rank an old favourite, think better of it.
@@ -193,6 +193,6 @@ async function signedIn(page: Page) {
   await pick(card.getByRole("button", { name: "Undo" }));
   await hold(page, 1000);
   await pick(page.getByRole("link", { name: /^Keep at #2/ }));
-  await expect(page).toHaveURL(/\/map$/);
+  await expect(page).toHaveURL(/\/map(\?|$)/);
   await hold(page, 2500);
 }

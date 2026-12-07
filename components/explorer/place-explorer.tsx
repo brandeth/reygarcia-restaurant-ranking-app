@@ -14,6 +14,9 @@ import {
 import { LazyPlaceMap } from "@/components/map/lazy-place-map";
 import { MapLegend } from "@/components/map/map-legend";
 import { filterPlaces, isFiltering, NO_FILTERS, type PlaceFilters } from "@/lib/places/filter";
+import { usePlaceActions } from "@/components/places/place-actions";
+import { writeExplorerUrl } from "@/lib/places/explorer-url";
+import { searchToView, viewToSearch } from "@/lib/places/filter-url";
 import { useHydrated } from "@/lib/places/guest-store";
 import type { SortKey } from "@/lib/places/sort";
 import type { LatLng, Place, PlaceStatus } from "@/lib/places/types";
@@ -89,6 +92,23 @@ export function PlaceExplorer({
   // compare each new list with the last one. Not before hydration: guest mode
   // swaps the sample for this tab's copy then, which isn't an addition.
   const hydrated = useHydrated();
+
+  // Filters and tab live in the URL too (?q=soho&price=2&tab=want), so a reload
+  // or a shared link keeps them. Read once, after hydration: the server (and a
+  // prerendered /guest) can't know the query, so it renders the unfiltered view.
+  const { base } = usePlaceActions();
+  const [urlRead, setUrlRead] = useState(false);
+  if (hydrated && !urlRead) {
+    setUrlRead(true);
+    const view = searchToView(window.location.search);
+    setFilters(view.filters);
+    setTab(view.tab);
+  }
+  // Replaced, not pushed: every letter typed would otherwise be a Back step.
+  useEffect(() => {
+    if (urlRead) writeExplorerUrl(base, viewToSearch({ filters, tab }));
+  }, [urlRead, base, filters, tab]);
+
   const [seenPlaces, setSeenPlaces] = useState<Place[] | null>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
   if (hydrated && seenPlaces !== places) {
