@@ -12,7 +12,8 @@
     "test:e2e": "playwright test --project=desktop",
     "test:e2e:report": "playwright show-report",
     "demo:video": "playwright test --project=walkthrough --reporter=list walkthrough/walkthrough.spec.ts",
-    "demo:app": "playwright test --project=walkthrough --reporter=list walkthrough/app-demo.spec.ts"
+    "demo:app": "playwright test --project=walkthrough --reporter=list walkthrough/app-demo.spec.ts",
+    "icons:generate": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

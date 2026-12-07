@@ -88,7 +88,7 @@ export default function PlaceMap({
         <ZoomControl position="bottomleft" />
         <BaseTiles />
         <ResizeWithContainer />
-        <FitToPlaces places={located} fitKey={fitKey} />
+        <FitToPlaces places={located} fitKey={fitKey} request={request} />
 
         <PinLayer
           places={located}
@@ -110,13 +110,28 @@ export default function PlaceMap({
  * Keeps the visible pins in view. Refits when the filters change which places
  * show, or when a place turns up outside the current view (just added, or moved).
  * Anything else, like a new rank, leaves the map where the user put it.
+ * A new request to fly to one pinned place wins: it comes with the change (e.g.
+ * clearing the filters to show a place) and a refit would cut the flight short.
  */
-function FitToPlaces({ places, fitKey }: { places: LocatedPlace[]; fitKey: unknown }) {
+function FitToPlaces({
+  places,
+  fitKey,
+  request,
+}: {
+  places: LocatedPlace[];
+  fitKey: unknown;
+  request: { id: string } | null;
+}) {
   const map = useMap();
   // The map is created already fitted to these.
-  const last = useRef({ places, fitKey });
+  const last = useRef({ places, fitKey, request });
 
   useEffect(() => {
+    // (Only if it has a pin to fly to; otherwise refit as usual.)
+    if (request && request !== last.current.request && places.some((p) => p.id === request.id)) {
+      last.current = { places, fitKey, request };
+      return;
+    }
     const spots = (list: LocatedPlace[]) => new Set(list.map((p) => `${p.id}:${p.lat},${p.lng}`));
     const before = spots(last.current.places);
     const now = spots(places);
@@ -124,23 +139,23 @@ function FitToPlaces({ places, fitKey }: { places: LocatedPlace[]; fitKey: unkno
     const added = places.filter((p) => !before.has(`${p.id}:${p.lat},${p.lng}`));
     const filtered = last.current.fitKey !== fitKey;
     if (sameSpots || places.length === 0) {
-      last.current = { places, fitKey };
+      last.current = { places, fitKey, request };
       return;
     }
     if (!filtered && !added.some((p) => !map.getBounds().contains([p.lat, p.lng]))) {
-      last.current = { places, fitKey };
+      last.current = { places, fitKey, request };
       return;
     }
 
     const timer = window.setTimeout(() => {
-      last.current = { places, fitKey };
+      last.current = { places, fitKey, request };
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const bounds = latLngBounds(places.map((p) => [p.lat, p.lng]));
       if (reduceMotion) map.fitBounds(bounds, { ...FIT_OPTIONS, animate: false });
       else map.flyToBounds(bounds, { ...FIT_OPTIONS, duration: 0.6 });
     }, FIT_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [map, places, fitKey]);
+  }, [map, places, fitKey, request]);
 
   return null;
 }

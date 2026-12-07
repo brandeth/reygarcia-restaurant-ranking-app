@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Tastemap's pin (the map's teardrop: a square with three round corners,
+       turned 45° so the sharp one points down), in Grove's herb green with a
+       paper centre. Dark tab bars get the after-dark green.
+       Source for favicon.ico and apple-icon.png: npm run icons:generate. -->
+  <style>
+    .pin { fill: #3a794a; }
+    .dot { fill: #f3f9f3; }
+    @media (prefers-color-scheme: dark) {
+      .pin { fill: #63ab74; }
+      .dot { fill: #131914; }
+    }
+  </style>
+  <g transform="translate(16 13.25) scale(1.2) rotate(-45) translate(-10 -10)">
+    <path class="pin" d="M0 10A10 10 0 0 1 20 10A10 10 0 0 1 10 20H2.5A2.5 2.5 0 0 1 0 17.5Z" />
+  </g>
+  <circle class="dot" cx="16" cy="13.25" r="4.75" />
+</svg>

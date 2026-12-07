@@ -25,6 +25,22 @@ test.describe("signed in (local Supabase)", () => {
     await waitForMap(page);
   });
 
+  test("a new place the filters hide gets a notice", async ({ page }) => {
+    const search = page.getByPlaceholder("Search your places");
+    await search.fill("Soho");
+    await page.getByRole("link", { name: "Add a place" }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByLabel("Name").fill(`${PREFIX}Hideaway`);
+    await sheet.getByRole("button", { name: "Save place" }).click();
+    await expect(page).toHaveURL(/\/map$/);
+
+    await expect(page.getByText(`${PREFIX}Hideaway is saved, but your search and filters hide it.`)).toBeVisible();
+    await page.getByRole("button", { name: "Show it" }).click();
+    await expect(resultCount(page)).toHaveText("Showing all 33 places");
+    await expect(page.getByRole("tab", { name: /^Want to try/ })).toHaveAttribute("aria-selected", "true");
+    await removeTestPlaces();
+  });
+
   test("add a been place, rank it by keyboard, then delete it", async ({ page }) => {
     const name = `${PREFIX}Diner`;
     await expect(resultCount(page)).toHaveText("Showing all 32 places");

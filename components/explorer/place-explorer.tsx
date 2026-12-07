@@ -14,9 +14,11 @@ import {
 import { LazyPlaceMap } from "@/components/map/lazy-place-map";
 import { MapLegend } from "@/components/map/map-legend";
 import { filterPlaces, isFiltering, NO_FILTERS, type PlaceFilters } from "@/lib/places/filter";
+import { useHydrated } from "@/lib/places/guest-store";
 import type { SortKey } from "@/lib/places/sort";
 import type { LatLng, Place, PlaceStatus } from "@/lib/places/types";
 import { FilterBar } from "./filter-bar";
+import { HiddenPlaceNotice } from "./hidden-place-notice";
 import { PlaceRail } from "./place-rail";
 
 type Props = {
@@ -34,6 +36,16 @@ const SWIPE_THRESHOLD = 24;
 /** Where the phone's list sheet can rest, lowest first. */
 const STOPS = ["collapsed", "half", "full"] as const;
 type SheetStop = (typeof STOPS)[number];
+
+/**
+ * Added in the last couple of days (dates are UTC, so a day's slack either
+ * way). Keeps places that only come back, like the sample after "Start over",
+ * from being announced as just added.
+ */
+function addedRecently(place: Place): boolean {
+  const since = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return place.dateAdded >= since;
+}
 
 /**
  * One dataset, two lenses: the list and the map share selection and highlight.
@@ -71,6 +83,28 @@ export function PlaceExplorer({
     setMapRequest(null);
   }
   const selected = selectedId ? placesById.get(selectedId) : undefined;
+
+  // A place just added that the filters hide gets a notice, or saving it would
+  // change nothing but the count. New means an id this list hasn't had, so
+  // compare each new list with the last one. Not before hydration: guest mode
+  // swaps the sample for this tab's copy then, which isn't an addition.
+  const hydrated = useHydrated();
+  const [seenPlaces, setSeenPlaces] = useState<Place[] | null>(null);
+  const [addedId, setAddedId] = useState<string | null>(null);
+  if (hydrated && seenPlaces !== places) {
+    if (seenPlaces) {
+      const before = new Set(seenPlaces.map((p) => p.id));
+      const added = places.filter((p) => !before.has(p.id) && addedRecently(p));
+      if (added.length > 0) setAddedId(added[added.length - 1].id);
+    }
+    setSeenPlaces(places);
+  }
+  // Once it shows (filters changed) or is gone, the notice has done its job.
+  if (addedId && (placesById.has(addedId) || !places.some((p) => p.id === addedId))) {
+    setAddedId(null);
+  }
+  const hiddenPlace = addedId ? (places.find((p) => p.id === addedId) ?? null) : null;
+  const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
 
   // "I've been" moves the selected place to the other tab: follow it there.
   const [shownStatus, setShownStatus] = useState(selected?.status);
@@ -128,6 +162,14 @@ export function PlaceExplorer({
     if (scrollRequest) scrollToRow(scrollRequest.id);
   }, [scrollRequest, scrollToRow]);
 
+  // "Show it" disappears with the notice: focus the row it brought into view.
+  useEffect(() => {
+    if (!focusRequest) return;
+    const row = scrollerRef.current?.querySelector<HTMLElement>(`[data-place-id="${CSS.escape(focusRequest.id)}"]`);
+    const target = row?.matches("button, a") ? row : row?.querySelector<HTMLElement>("a, button");
+    target?.focus({ preventScroll: true });
+  }, [focusRequest]);
+
   const changeTab = useCallback((next: PlaceStatus) => {
     setTab(next);
     scrollerRef.current?.scrollTo({ top: 0 });
@@ -142,6 +184,21 @@ export function PlaceExplorer({
     },
     [filters.status, filtersOpen],
   );
+
+  // Clear what hides it, then select it as a row would: its tab, its pin.
+  const showHidden = useCallback(() => {
+    if (!hiddenPlace) return;
+    const { id, status } = hiddenPlace;
+    setFilters(NO_FILTERS);
+    setFiltersOpen(false);
+    setAddedId(null);
+    setTab(status);
+    setSelectedId(id);
+    setMapRequest({ id });
+    setScrollRequest({ id });
+    setFocusRequest({ id });
+    setStop((current) => (current === "collapsed" ? "half" : current));
+  }, [hiddenPlace]);
 
   const changeFiltersOpen = useCallback((open: boolean) => {
     setFiltersOpen(open);
@@ -187,15 +244,29 @@ export function PlaceExplorer({
             places={visible}
             allPlaces={places}
             filterBar={
-              <FilterBar
-                places={places}
-                shown={visible.length}
-                filters={filters}
-                onChange={changeFilters}
-                open={filtersOpen}
-                onOpenChange={changeFiltersOpen}
-                onSearchFocus={() => setStop("full")}
-              />
+              <>
+                <FilterBar
+                  places={places}
+                  shown={visible.length}
+                  filters={filters}
+                  onChange={changeFilters}
+                  open={filtersOpen}
+                  onOpenChange={changeFiltersOpen}
+                  onSearchFocus={() => setStop("full")}
+                />
+                {/* No room for it in the collapsed sheet, which has the count. */}
+                <div className={collapsed ? "max-sm:hidden" : ""}>
+                  <HiddenPlaceNotice
+                    place={hiddenPlace}
+                    onShow={showHidden}
+                    onDismiss={() => {
+                      setAddedId(null);
+                      // The button goes with the notice: back to the search above it.
+                      scrollerRef.current?.querySelector<HTMLElement>('input[type="search"]')?.focus();
+                    }}
+                  />
+                </div>
+              </>
             }
             filtersOpen={filtersOpen}
             collapsed={collapsed}
