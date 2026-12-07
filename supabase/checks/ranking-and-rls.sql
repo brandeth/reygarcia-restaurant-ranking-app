@@ -3,6 +3,7 @@
 --   docker exec -i supabase_db_restaurant-ranking-app psql -U postgres -d postgres -q < supabase/checks/ranking-and-rls.sql 2>&1 | grep NOTICE
 
 begin;
+set local search_path = tastemap, public, extensions;
 insert into auth.users (id, email, aud, role) values
  ('00000000-0000-0000-0000-00000000000a','a@test.local','authenticated','authenticated'),
  ('00000000-0000-0000-0000-00000000000b','b@test.local','authenticated','authenticated');
@@ -147,11 +148,23 @@ end $$;
 reset role;
 set local role anon;
 do $$ begin
-  begin perform count(*) from public.places; raise notice 'FAIL anon can read places';
+  begin perform count(*) from tastemap.places; raise notice 'FAIL anon can read places';
   exception when insufficient_privilege then raise notice 'PASS anon cannot read places'; end;
   if (select count(*) from storage.objects where bucket_id = 'place-photos') = 0
   then raise notice 'PASS anon cannot see photos'; else raise notice 'FAIL anon can see photos'; end if;
-  begin perform public.set_place_rank(gen_random_uuid(), 1); raise notice 'FAIL anon can call set_place_rank';
+  begin perform tastemap.set_place_rank(gen_random_uuid(), 1); raise notice 'FAIL anon can call set_place_rank';
   exception when insufficient_privilege then raise notice 'PASS anon cannot call set_place_rank'; end;
+end $$;
+
+-- Tastemap lives in its own schema, so it can share a project with other apps.
+reset role;
+do $$ begin
+  if not exists (select 1 from information_schema.tables
+                  where table_schema = 'public' and table_name in ('places', 'comparisons', 'user_preferences'))
+     and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                      where n.nspname = 'public'
+                        and p.proname in ('set_place_rank', 'unrank_place', 'places_close_rank_gap', 'set_updated_at'))
+  then raise notice 'PASS nothing of Tastemap left in public';
+  else raise notice 'FAIL Tastemap tables or functions still in public'; end if;
 end $$;
 rollback;

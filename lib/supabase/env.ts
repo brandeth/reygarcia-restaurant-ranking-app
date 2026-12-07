@@ -15,6 +15,13 @@ export function getSupabaseEnv() {
   return { url, publishableKey };
 }
 
+/**
+ * Tastemap's tables and functions live in their own Postgres schema, so the
+ * app can share a Supabase project with other apps (see DEPLOY.md). Auth and
+ * Storage don't use it: they're shared by every app in the project.
+ */
+export const DB_SCHEMA = "tastemap";
+
 export function isSupabaseConfigured() {
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&

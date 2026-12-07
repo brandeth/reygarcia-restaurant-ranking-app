@@ -275,6 +275,8 @@ Local auth emails (sign-up confirmation, password reset) are caught by Mailpit a
 
 Vercel for the app, a hosted Supabase project for the data: step by step in [DEPLOY.md](./DEPLOY.md). Sign-up there needs no email (confirmation is off, so a new account goes straight to its map), and password-reset emails go out through a Gmail account used as the sender. Hosted Supabase's own sender only reaches the project's team, and a provider like Resend needs a domain; Gmail needs neither. With a domain later, confirmation can come back on without code changes.
 
+The free plan allows two active Supabase projects, so Tastemap shares one with other apps: its tables and functions live in their own `tastemap` schema rather than `public`, and the Supabase clients are pointed at it. Names can't clash, and each app still keeps its own Row Level Security. Sign-in and storage are per project, so the apps share one user list and one set of auth settings; that's why every policy here is owner-only, never "any signed-in user".
+
 ---
 
 ## Acknowledgments
