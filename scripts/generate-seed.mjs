@@ -86,14 +86,14 @@ values (
 );
 
 -- Places -----------------------------------------------------------------------
-insert into public.places (
+insert into tastemap.places (
   id, user_id, name, cuisine, cuisine_group, specialty, area, address, lat, lng,
   price_level, status, rank, visits, tags, note, website, created_at
 ) values
 ${placeRows.map((r) => `  (${r})`).join(",\n")};
 
 -- Comparisons (the raw results behind the ranks, including one tie) -------------
-insert into public.comparisons (user_id, a_id, b_id, result, created_at) values
+insert into tastemap.comparisons (user_id, a_id, b_id, result, created_at) values
 ${comparisonRows.map((r) => `  (${r})`).join(",\n")};
 `;
 

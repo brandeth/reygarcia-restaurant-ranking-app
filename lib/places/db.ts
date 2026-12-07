@@ -12,7 +12,7 @@ import {
   type PriceLevel,
 } from "./types";
 
-/** A row of public.places (see supabase/migrations). */
+/** A row of tastemap.places (see supabase/migrations). */
 type PlaceRow = {
   id: string;
   user_id: string;

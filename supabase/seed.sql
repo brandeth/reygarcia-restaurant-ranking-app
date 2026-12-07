@@ -23,7 +23,7 @@ values (
 );
 
 -- Places -----------------------------------------------------------------------
-insert into public.places (
+insert into tastemap.places (
   id, user_id, name, cuisine, cuisine_group, specialty, area, address, lat, lng,
   price_level, status, rank, visits, tags, note, website, created_at
 ) values
@@ -61,7 +61,7 @@ insert into public.places (
   (md5('tastemap:place:bistrotheque')::uuid, '5a5e7e57-0000-4000-8000-000000000001', 'Bistrotheque', 'French', 'european', 'Bistro', 'Bethnal Green', '23-27 Wadeson St, London E2 9DR', 51.5316, -0.0574, 3, 'want', null, 0, array['weekend-brunch', 'piano', 'hidden']::text[], 'Unmarked warehouse door, piano at weekend brunch. Steak frites and a martini.', 'https://www.bistrotheque.com', '2025-07-04T12:00:00Z');
 
 -- Comparisons (the raw results behind the ranks, including one tie) -------------
-insert into public.comparisons (user_id, a_id, b_id, result, created_at) values
+insert into tastemap.comparisons (user_id, a_id, b_id, result, created_at) values
   ('5a5e7e57-0000-4000-8000-000000000001', md5('tastemap:place:brat')::uuid, md5('tastemap:place:padella')::uuid, 'a', '2024-03-20T12:00:00Z'),
   ('5a5e7e57-0000-4000-8000-000000000001', md5('tastemap:place:kiln')::uuid, md5('tastemap:place:padella')::uuid, 'b', '2024-02-01T12:00:00Z'),
   ('5a5e7e57-0000-4000-8000-000000000001', md5('tastemap:place:kiln')::uuid, md5('tastemap:place:st-john')::uuid, 'a', '2024-02-04T12:00:00Z'),

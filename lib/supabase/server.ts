@@ -3,7 +3,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import { getSupabaseEnv } from "./env";
+import { DB_SCHEMA, getSupabaseEnv } from "./env";
 
 /**
  * Supabase client for Server Components, Server Actions and Route Handlers.
@@ -20,6 +20,7 @@ export async function createClient() {
   const { url, publishableKey } = getSupabaseEnv();
 
   return createServerClient(url, publishableKey, {
+    db: { schema: DB_SCHEMA },
     cookies: {
       getAll() {
         return cookieStore.getAll();

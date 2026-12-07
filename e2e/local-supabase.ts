@@ -27,7 +27,10 @@ export async function localSupabaseUp() {
  */
 export async function deleteTestPlaces(nameLike: string) {
   if (!(await localSupabaseUp())) return;
-  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: false },
+    db: { schema: "tastemap" },
+  });
   const { error } = await supabase.auth.signInWithPassword({ email: TEST_EMAIL, password: TEST_PASSWORD });
   if (error) throw error;
   await supabase.from("places").delete().like("name", nameLike);
