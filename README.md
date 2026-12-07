@@ -271,6 +271,10 @@ Local auth emails (sign-up confirmation, password reset) are caught by Mailpit a
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key (public; access is enforced by Row Level Security) |
 | `NEXT_PUBLIC_SITE_URL` | Optional. Absolute site URL for links in auth emails when a request has no `Origin` header |
 
+### Deploying
+
+Vercel for the app, a hosted Supabase project for the data: step by step in [DEPLOY.md](./DEPLOY.md). Sign-up there needs no email (confirmation is off, so a new account goes straight to its map), and password-reset emails go out through a Gmail account used as the sender. Hosted Supabase's own sender only reaches the project's team, and a provider like Resend needs a domain; Gmail needs neither. With a domain later, confirmation can come back on without code changes.
+
 ---
 
 ## Acknowledgments

@@ -74,6 +74,10 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
     if (error.code === "over_email_send_rate_limit") {
       return { error: "Too many emails sent just now. Wait a minute and try again.", email };
     }
+    // With email confirmation off (the hosted setup), Supabase says so outright.
+    if (error.code === "user_already_exists" || error.code === "email_exists") {
+      return { error: "There's already an account with that email. Sign in instead.", email };
+    }
     return { error: "We couldn't create your account. Please try again.", email };
   }
 
@@ -126,6 +130,14 @@ export async function requestPasswordReset(
 
   if (error?.code === "over_email_send_rate_limit") {
     return { error: "Too many emails sent just now. Wait a minute and try again.", email };
+  }
+  // Supabase's built-in sender only emails the project's own team: until a
+  // custom SMTP provider is set up, say so rather than promise an email.
+  if (error?.code === "email_address_not_authorized") {
+    return {
+      error: "Password reset emails aren't set up on this site yet, so we can't send one to that address.",
+      email,
+    };
   }
 
   // Same message whether or not the account exists, so emails can't be probed.
